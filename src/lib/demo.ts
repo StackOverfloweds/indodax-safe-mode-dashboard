@@ -195,6 +195,18 @@ export function demoSource(now = () => Date.now()): Source {
     events: async () => [...events],
     equity: async (): Promise<EquityPoint[]> =>
       Array.from({ length: 540 }, (_, i) => N - 540 + i).map((i) => ({ time: end - (N - 1 - i) * TF + TF, equity: sum(i) })),
+    account: async () => {
+      const price = (pair: string) => sims[at(pair)]!.status.last
+      return {
+        state: 'ok', error: '', updated_at: new Date(now()).toISOString(),
+        assets: [
+          { asset: 'idr', free: 2_450_000, held: 0, price: 1 },
+          { asset: 'btc', free: 0.0021, held: 0, price: price('btc_idr') },
+          { asset: 'xrp', free: 35, held: 10, price: price('xrp_idr') },
+          { asset: 'doge', free: 0.1, held: 0, price: price('doge_idr') },
+        ],
+      }
+    },
     trades: async () => ({ total: trades.length, wins: trades.filter((t) => t.pnl > 0).length, pnl: trades.reduce((t, x) => t + x.pnl, 0), trades }),
     setPaused: async (v) => {
       paused = v

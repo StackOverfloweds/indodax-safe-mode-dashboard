@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Account } from '../components/Account'
 import { Activity } from '../components/Activity'
 import { CoinDetail } from '../components/CoinDetail'
 import { Capital } from '../components/Capital'
@@ -47,6 +48,7 @@ export function Monitoring({ source, bot, theme, onSetup }: Props) {
         </div>
         <Equity bot={bot} status={status} />
       </section>
+      <Account source={source} />
       <Capital status={status} demo={source.demo} onSelect={select} />
       <div className="col">
         <DecisionMap pairs={status.pairs} selected={p?.pair ?? ''} onSelect={select} />

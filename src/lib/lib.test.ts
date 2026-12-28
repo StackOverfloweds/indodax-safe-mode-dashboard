@@ -3,7 +3,7 @@ import { groupEvents } from '../components/Activity'
 import { sortPairs } from '../components/DecisionMap'
 import { headline } from '../views/Monitoring'
 import { filterSteps } from '../components/LiveLog'
-import { holding, outside, split } from './capital'
+import { holding, outside, split, summarize } from './capital'
 import { demoSource } from './demo'
 import { rupiah, rupiahShort, signedPercent } from './format'
 import { type Candle, cleanUrl, httpSource, isExposed, type PairStatus } from './source'
@@ -145,4 +145,12 @@ test('log diambil bertahap dan bisa disaring', async () => {
   const only = filterSteps(first.steps, 1, 'btc_idr')
   expect(only.length).toBeGreaterThan(0)
   expect(only.every((x) => x.pair === 'btc_idr' && x.stage !== 'price')).toBe(true)
+})
+
+test('ringkasan saldo akun', () => {
+  const a = (asset: string, free: number, held: number, price: number) => ({ asset, free, held, price })
+  const s = summarize([a('idr', 5000, 700, 1), a('btc', 1, 1, 9000), a('doge', 1, 0, 10), a('aneh', 4, 0, 0)])
+  expect(s).toMatchObject({ total: 23_710, idr: 5000, held: 700 })
+  expect([s.coins, s.small, s.unknown].map((l) => l.map((x) => x.asset))).toEqual([['btc'], ['doge'], ['aneh']])
+  expect(summarize([])).toMatchObject({ total: 0, idr: 0, coins: [] })
 })
