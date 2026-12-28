@@ -129,6 +129,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Saldo akun Indodax sungguhan selama bot simulasi. Dibaca tiap menit dan tidak dipakai untuk trading. */
+        get: operations["getAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/entries/pause": {
         parameters: {
             query?: never;
@@ -187,6 +204,31 @@ export interface components {
             cycle: components["schemas"]["Cycle"];
             day: components["schemas"]["Day"];
             pairs: components["schemas"]["PairStatus"][];
+        };
+        Account: {
+            /**
+             * @description off = API key belum diisi; live = bot live, saldonya ada di status; error = assets adalah bacaan terakhir yang berhasil
+             * @enum {string}
+             */
+            state: "off" | "live" | "loading" | "ok" | "error";
+            /** @description Kosong bila tidak ada masalah */
+            error: string;
+            /**
+             * Format: date-time
+             * @description Tahun 0001 bila belum pernah berhasil
+             */
+            updated_at: string;
+            /** @description IDR dulu, lalu menurut nilai */
+            assets: components["schemas"]["AccountAsset"][];
+        };
+        AccountAsset: {
+            /** @example btc */
+            asset: string;
+            free: number;
+            /** @description Tertahan order terbuka */
+            held: number;
+            /** @description Harga dalam IDR; 0 bila tidak diketahui */
+            price: number;
         };
         Asset: {
             /** @example btc */
@@ -588,6 +630,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EquityPoint"][];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    getAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasil pembacaan terakhir */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
                 };
             };
             401: components["responses"]["Error"];
