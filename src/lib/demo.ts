@@ -1,6 +1,6 @@
-import { signedPercent } from './format'
-import type { BotEvent, Candle, EquityPoint, PairStatus, Source, Status, Tick, Trade } from './source'
-import { levels, TREND } from './strategy'
+import { percent, rupiah, signedPercent } from './format'
+import type { BotEvent, Candle, EquityPoint, PairStatus, Source, Status, Step, Tick, Trade } from './source'
+import { buyLevel, gap, levels, sellLevel, TREND } from './strategy'
 
 // Data contoh: harga acak yang dijalankan lewat aturan strategi yang sama, sehingga
 // setiap angka di layar saling cocok. Tidak ada hubungannya dengan harga sungguhan.
@@ -137,6 +137,26 @@ export function demoSource(now = () => Date.now()): Source {
     })
   }
 
+  const steps: Step[] = []
+  let cycles = 0
+  let cycleAt = started - 40_000
+  function work() {
+    for (; now() - cycleAt >= 10_000; cycleAt += 10_000) {
+      const at = cycleAt + 10_000
+      const add = (stage: Step['stage'], pair: string, message: string) => steps.push({ seq: (steps[steps.length - 1]?.seq ?? 0) + 1, time: new Date(at).toISOString(), pair, stage, message })
+      for (const { status: p } of sims) {
+        add('price', p.pair, `Harga ${rupiah(p.last)}, tawaran beli ${rupiah(p.bid)}, tawaran jual ${rupiah(p.ask)}`)
+        if (p.position) {
+          add('guard', p.pair, `Stop loss ${rupiah(p.position.stop_loss)} aman, harga ${percent((p.last / p.position.stop_loss - 1) * 100)} di atasnya`)
+          add('decide', p.pair, `Tahan: dijual bila turun ${percent(-gap(p, sellLevel(p)))} ke ${rupiah(sellLevel(p))}`)
+        } else add('decide', p.pair, gap(p, buyLevel(p)) > 0 ? `Tunggu: perlu naik ${percent(gap(p, buyLevel(p)))} ke batas beli ${rupiah(buyLevel(p))}` : 'Tunggu: di atas batas beli, menunggu candle tutup')
+      }
+      cycles++
+      add('cycle', '', 'Siklus selesai: 10 koin diperiksa dalam 0,1 detik')
+    }
+    if (steps.length > 600) steps.splice(0, steps.length - 600)
+  }
+
   const events: BotEvent[] = sims
     .flatMap(({ status: p }): BotEvent[] => [
       { time: iso(end + TF + 4), pair: p.pair, kind: 'scan', message: `candle baru dinilai: ${p.signal.action}` },
@@ -149,9 +169,15 @@ export function demoSource(now = () => Date.now()): Source {
     step()
     const pairs = sims.map((s) => structuredClone(s.status))
     const free = sims.reduce((t, s) => t + s.equity[N - 1]!, 0) - pairs.reduce((t, p) => t + (p.position ? p.position.qty * p.signal.close : 0), 0)
+    work()
+    const equity = free + pairs.reduce((t, p) => t + (p.position ? p.position.qty * p.last : 0), 0)
+    const asset = (name: string, amount: number, bot: number, price: number) => ({ asset: name, free: amount, held: 0, bot, price })
     return {
+      wallet: [asset('idr', free, 0, 1), ...pairs.flatMap((p) => (p.position ? [asset(p.pair.replace('_idr', ''), p.position.qty, p.position.qty, p.last)] : []))],
+      slot: equity / pairs.length,
+      cycle: { count: cycles, finished_at: new Date(cycleAt).toISOString(), duration_ms: 90, interval_ms: 10_000 },
       mode: 'paper', started_at: new Date(started - 9 * 3600_000).toISOString(), timeframe_minutes: 240, paused, halted: false,
-      idr_free: free, idr_held: 0, equity: free + pairs.reduce((t, p) => t + (p.position ? p.position.qty * p.last : 0), 0),
+      idr_free: free, idr_held: 0, equity,
       day: { date: new Date(started).toISOString().slice(0, 10), start_equity: sum(N - 7), realized: 0 }, pairs,
     }
   }
@@ -161,6 +187,11 @@ export function demoSource(now = () => Date.now()): Source {
     status: async () => status(),
     candles: async (p) => sims[at(p)]?.candles ?? [],
     ticks: async (p) => [...(ticks[at(p)] ?? [])],
+    trace: async (after) => {
+      work()
+      const last = steps[steps.length - 1]?.seq ?? 0
+      return { last, steps: steps.filter((s) => after > last || s.seq > after) }
+    },
     events: async () => [...events],
     equity: async (): Promise<EquityPoint[]> =>
       Array.from({ length: 540 }, (_, i) => N - 540 + i).map((i) => ({ time: end - (N - 1 - i) * TF + TF, equity: sum(i) })),

@@ -2,6 +2,8 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { groupEvents } from '../components/Activity'
 import { sortPairs } from '../components/DecisionMap'
 import { headline } from '../views/Monitoring'
+import { filterSteps } from '../components/LiveLog'
+import { holding, outside, split } from './capital'
 import { demoSource } from './demo'
 import { rupiah, rupiahShort, signedPercent } from './format'
 import { type Candle, cleanUrl, httpSource, isExposed, type PairStatus } from './source'
@@ -113,4 +115,34 @@ test('data contoh konsisten', async () => {
   expect(t.total).toBeGreaterThan(10)
   const eq = await s.equity()
   expect(Math.abs(st.equity / eq[eq.length - 1]!.equity - 1)).toBeLessThan(0.02)
+})
+
+test('pembagian modal', async () => {
+  const st = await demoSource().status()
+  const parts = split(st)
+  expect(parts.reduce((t, p) => t + p.share, 0)).toBeCloseTo(1)
+  expect(parts.reduce((t, p) => t + p.value, 0)).toBeCloseTo(st.equity, -1)
+  expect(parts[parts.length - 1]!.kind).toBe('cash')
+  expect(outside(st)).toEqual([])
+  const waiting = holding(pair({ entries: [{ price: 100, qty: 3, filled_qty: 1, created_at: '' }] }))
+  expect(waiting).toMatchObject({ pending: 200, cost: 0 })
+  const own = { ...st, wallet: [{ asset: 'btc', free: 3, held: 1, bot: 1, price: 100 }, { asset: 'pepe', free: 5, held: 0, bot: 0, price: 0 }] }
+  expect(outside(own).map((a) => [a.asset, a.qty])).toEqual([['btc', 3], ['pepe', 5]])
+  // Bot versi lama belum mengirim wallet.
+  expect(outside({ ...st, wallet: undefined as never })).toEqual([])
+})
+
+test('log diambil bertahap dan bisa disaring', async () => {
+  let t = 1_800_000_000_000
+  const s = demoSource(() => t)
+  const first = await s.trace(0)
+  expect(first.steps.length).toBeGreaterThan(20)
+  expect((await s.trace(first.last)).steps).toEqual([])
+  t += 10_000
+  const next = await s.trace(first.last)
+  expect(next.steps[0]!.seq).toBe(first.last + 1)
+  expect(next.steps.filter((x) => x.stage === 'cycle')).toHaveLength(1)
+  const only = filterSteps(first.steps, 1, 'btc_idr')
+  expect(only.length).toBeGreaterThan(0)
+  expect(only.every((x) => x.pair === 'btc_idr' && x.stage !== 'price')).toBe(true)
 })
