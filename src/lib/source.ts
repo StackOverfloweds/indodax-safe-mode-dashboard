@@ -9,6 +9,9 @@ export type TradeList = S['TradeList']
 export type Tick = S['Tick']
 export type BotEvent = S['Event']
 export type EquityPoint = S['EquityPoint']
+export type Step = S['Step']
+export type Trace = S['Trace']
+export type Asset = S['Asset']
 
 /** Source adalah asal data dashboard: bot sungguhan atau data contoh. */
 export interface Source {
@@ -18,6 +21,8 @@ export interface Source {
   ticks(pair: string): Promise<Tick[]>
   events(): Promise<BotEvent[]>
   equity(): Promise<EquityPoint[]>
+  /** Langkah bot setelah nomor tertentu. */
+  trace(after: number): Promise<Trace>
   trades(): Promise<TradeList>
   setPaused(paused: boolean): Promise<void>
 }
@@ -81,6 +86,7 @@ export function httpSource(base: string, token: string): Source {
     ticks: (p) => call(`/ticks?pair=${q(p)}`),
     events: () => call('/events'),
     equity: () => call('/equity'),
+    trace: (after) => call('/trace' + (after > 0 ? `?after=${after}` : '')),
     trades: () => call('/trades?limit=200'),
     setPaused: async (v) => void (await call(`/entries/${v ? 'pause' : 'resume'}`, 'POST')),
   }
