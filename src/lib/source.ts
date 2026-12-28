@@ -12,6 +12,8 @@ export type EquityPoint = S['EquityPoint']
 export type Step = S['Step']
 export type Trace = S['Trace']
 export type Asset = S['Asset']
+export type Account = S['Account']
+export type AccountAsset = S['AccountAsset']
 
 /** Source adalah asal data dashboard: bot sungguhan atau data contoh. */
 export interface Source {
@@ -23,6 +25,8 @@ export interface Source {
   equity(): Promise<EquityPoint[]>
   /** Langkah bot setelah nomor tertentu. */
   trace(after: number): Promise<Trace>
+  /** Saldo akun Indodax sungguhan. */
+  account(): Promise<Account>
   trades(): Promise<TradeList>
   setPaused(paused: boolean): Promise<void>
 }
@@ -87,6 +91,7 @@ export function httpSource(base: string, token: string): Source {
     events: () => call('/events'),
     equity: () => call('/equity'),
     trace: (after) => call('/trace' + (after > 0 ? `?after=${after}` : '')),
+    account: () => call('/account'),
     trades: () => call('/trades?limit=200'),
     setPaused: async (v) => void (await call(`/entries/${v ? 'pause' : 'resume'}`, 'POST')),
   }

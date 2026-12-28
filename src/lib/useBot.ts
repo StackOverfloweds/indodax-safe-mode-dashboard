@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { BotEvent, Candle, EquityPoint, Source, Status, Step, Tick, TradeList } from './source'
+import type { Account, BotEvent, Candle, EquityPoint, Source, Status, Step, Tick, TradeList } from './source'
 import { SourceError } from './source'
 
 /**
@@ -160,6 +160,26 @@ export function useTrace(source: Source, startedAt: string, supported: boolean):
     source,
   )
   return steps
+}
+
+/** Saldo akun; null selama belum terjawab atau bila bot belum mendukungnya. */
+export function useAccount(source: Source): Account | null {
+  const [state, setState] = useState<{ from: Source; account: Account } | null>(null)
+  const old = useRef<Source | null>(null)
+  usePoll(
+    async () => {
+      if (old.current === source) return
+      try {
+        const account = await source.account()
+        setState({ from: source, account })
+      } catch (e) {
+        if (e instanceof SourceError && e.problem === 'old') old.current = source
+      }
+    },
+    10_000,
+    source,
+  )
+  return state?.from === source ? state.account : null
 }
 
 export function useNow(every = 1000): number {

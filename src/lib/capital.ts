@@ -1,4 +1,4 @@
-import type { PairStatus, Status } from './source'
+import type { AccountAsset, PairStatus, Status } from './source'
 
 export interface Holding {
   pair: string
@@ -49,3 +49,20 @@ export const outside = (status: Status) =>
   (status.wallet ?? [])
     .map((a) => ({ ...a, qty: a.free + a.held - a.bot }))
     .filter((a) => a.asset !== 'idr' && a.qty > 1e-8 && (a.price === 0 || a.qty * a.price >= 1))
+
+const SMALL = 1000
+
+/** Ringkasan saldo akun; koin di bawah Rp1.000 dan tanpa harga dipisahkan. */
+export function summarize(assets: AccountAsset[]) {
+  const all = assets.map((a) => ({ ...a, value: (a.free + a.held) * a.price }))
+  const idr = all.find((a) => a.asset === 'idr')
+  const coins = all.filter((a) => a.asset !== 'idr')
+  return {
+    total: all.reduce((t, a) => t + a.value, 0),
+    idr: idr?.free ?? 0,
+    held: idr?.held ?? 0,
+    coins: coins.filter((a) => a.value >= SMALL),
+    small: coins.filter((a) => a.price > 0 && a.value < SMALL),
+    unknown: coins.filter((a) => a.price <= 0),
+  }
+}
