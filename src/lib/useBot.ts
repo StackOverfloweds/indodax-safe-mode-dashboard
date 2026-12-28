@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { BotEvent, Candle, EquityPoint, Source, Status, Tick, TradeList } from './source'
+import type { BotEvent, Candle, EquityPoint, Source, Status, Step, Tick, TradeList } from './source'
 import { SourceError } from './source'
 
 /**
@@ -130,6 +130,36 @@ export function useCoin(source: Source | null, status: Status | null, pair: stri
     candles: candles.pair === pair ? candles.list : [],
     ticks: ticks.pair === pair ? ticks.list : [],
   }
+}
+
+const MAX_STEPS = 1200
+
+/** Log langkah bot, diambil bertahap. Dimulai dari awal bila bot dimulai ulang. */
+export function useTrace(source: Source, startedAt: string, supported: boolean): Step[] {
+  const [steps, setSteps] = useState<Step[]>([])
+  const last = useRef(0)
+  const key = useRef<unknown>(null)
+  // Harus sebelum usePoll agar permintaan pertama memakai kunci yang baru.
+  useEffect(() => {
+    key.current = {}
+    last.current = 0
+    setSteps([])
+  }, [source, startedAt])
+  usePoll(
+    async () => {
+      if (!supported) return
+      const id = key.current
+      const after = last.current
+      const t = await source.trace(after)
+      if (id !== key.current) return
+      last.current = t.last
+      if (t.last < after || after === 0) setSteps(t.steps)
+      else if (t.steps.length) setSteps((s) => [...s, ...t.steps].slice(-MAX_STEPS))
+    },
+    1000,
+    source,
+  )
+  return steps
 }
 
 export function useNow(every = 1000): number {

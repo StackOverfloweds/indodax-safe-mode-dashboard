@@ -113,7 +113,7 @@ code { background: var(--raise); padding: 1px 6px; border-radius: 5px; font-size
 
 /* Monitoring */
 .monitor { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; padding: 18px clamp(14px, 2.4vw, 32px) 48px; max-width: 1760px; margin: 0 auto; align-items: start; }
-.monitor > .alerts, .monitor > .lead { grid-column: 1 / -1; }
+.monitor > .alerts, .monitor > .lead, .monitor > .capital { grid-column: 1 / -1; }
 .col { display: grid; gap: 18px; min-width: 0; }
 .col > * { min-width: 0; }
 .panel { background: var(--panel); border-radius: var(--radius); padding: 18px; min-width: 0; }
@@ -223,6 +223,45 @@ th.num { text-align: right; }
 th, td { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); }
 th:last-child, td:last-child { padding-right: 0; }
 
+/* Saldo dan pembagian modal */
+.balances { display: flex; flex-wrap: wrap; gap: 10px 48px; margin-bottom: 16px; }
+.balances dt { color: var(--ink-2); font-size: 0.9rem; }
+.balances dd { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em; }
+.split { display: flex; gap: 2px; height: 28px; margin-bottom: 20px; }
+.part { flex: 0 1 0; min-width: 3px; padding: 0 9px; border-radius: 4px; font-size: 0.84rem; font-weight: 560; line-height: 28px; white-space: nowrap; overflow: hidden; transition: flex-grow 0.8s; }
+.part:empty { padding: 0; }
+.part.coin { background: var(--buy); color: #fff; }
+.part.cash { background: var(--raise); color: var(--ink); }
+.part.pending, .slot-fill .wait { background: repeating-linear-gradient(45deg, var(--buy) 0 4px, transparent 4px 8px); }
+.capital h3 { margin-bottom: 2px; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 14px; }
+.slot { width: 100%; height: 100%; display: grid; grid-template-columns: auto 1fr; align-content: start; gap: 6px 10px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 8px; background: none; text-align: left; }
+.slot:hover { border-color: var(--ink-3); }
+.slot > span:nth-child(2) { text-align: right; font-weight: 560; }
+.slot.empty > span:nth-child(2) { color: var(--ink-2); font-weight: 400; }
+.slot-fill { grid-column: 1 / -1; display: flex; height: 8px; border-radius: 4px; background: var(--raise); overflow: hidden; }
+.slot-fill .own { background: var(--buy); transition: width 0.8s; }
+.slot small { grid-column: 1 / -1; font-size: 0.85rem; color: var(--ink-2); }
+.outside { margin-top: 14px; }
+
+/* Log langsung */
+.next { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.toggle input { width: 17px; height: 17px; accent-color: var(--buy); }
+.log-box { position: relative; }
+.log { height: 360px; overflow: auto; overscroll-behavior: contain; padding: 8px 12px; border-radius: 8px; background: var(--page); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.log li { display: grid; grid-template-columns: 66px 48px 74px minmax(0, 1fr); gap: 0 8px; padding: 3px 0; color: var(--ink-2); animation: arrive 1.4s ease-out; }
+.log b { color: var(--ink); }
+.log .text { overflow-wrap: anywhere; }
+.log .is-decide .text, .log .is-order .text, .log .is-candle .text { color: var(--ink); }
+.log .is-order .stage { color: var(--ink); box-shadow: inset 3px 0 var(--buy); padding-left: 8px; }
+.log .is-error .stage, .log .is-error .text { color: var(--bad-ink); }
+.log .v-tahan, .log .v-beli, .log .v-jual { font-weight: 600; }
+.log .is-cycle { margin-bottom: 8px; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
+.log .none { display: block; }
+.to-end { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); }
+@keyframes arrive { from { background: var(--raise); } }
+
 /* Setup */
 .setup { max-width: 1120px; margin: 0 auto; padding: clamp(24px, 6vh, 72px) clamp(16px, 3vw, 32px) 64px; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 32px clamp(24px, 5vw, 72px); align-items: start; }
 .setup-intro { position: sticky; top: 110px; display: grid; gap: 16px; }
@@ -260,14 +299,14 @@ th:last-child, td:last-child { padding-right: 0; }
   /* Satu kolom: peta, rincian, hasil, lalu sisanya. */
   .col { display: contents; }
   #detail { order: 1; }
-  .trades { order: 2; }
+  .livelog, .trades { order: 2; }
   .activity, .outlook { order: 3; }
   .lead h1 { max-width: 26ch; }
 }
 @media (min-width: 700px) and (max-width: 1099px) {
   .rails { display: grid; grid-template-columns: 1fr 1fr; }
   .monitor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .map, #detail, .trades { grid-column: 1 / -1; }
+  .map, #detail, .livelog, .trades { grid-column: 1 / -1; }
 }
 @media (max-width: 860px) {
   .top { flex-wrap: wrap; }
@@ -281,6 +320,14 @@ th:last-child, td:last-child { padding-right: 0; }
   .beat-text { font-size: 0; gap: 0; }
   .equity { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .panel { padding: 14px; }
+  .balances { gap: 10px 28px; }
+  .balances dd { font-size: 1.2rem; }
+  .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slots li:not(:has(.empty)) { grid-column: 1 / -1; }
+  .log { padding: 6px 10px; }
+  .log li { grid-template-columns: 62px 1fr auto; padding: 5px 0; }
+  .log .stage { grid-column: 3; }
+  .log .text { grid-column: 1 / -1; }
   .map { padding: 14px 4px 4px; }
   .top-end { gap: 4px; }
   .top-end .button { padding: 0 10px; min-height: 36px; font-size: 0.88rem; }

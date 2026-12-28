@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Activity } from '../components/Activity'
 import { CoinDetail } from '../components/CoinDetail'
+import { Capital } from '../components/Capital'
 import { DecisionMap, sortPairs } from '../components/DecisionMap'
 import { LineChart } from '../components/LineChart'
+import { LiveLog } from '../components/LiveLog'
 import { Outlook } from '../components/Outlook'
 import { Trades } from '../components/Trades'
 import { clock, coin, dateTime, duration, percent, rupiah, rupiahShort, signedPercent, signedRupiah } from '../lib/format'
@@ -45,6 +47,7 @@ export function Monitoring({ source, bot, theme, onSetup }: Props) {
         </div>
         <Equity bot={bot} status={status} />
       </section>
+      <Capital status={status} demo={source.demo} onSelect={select} />
       <div className="col">
         <DecisionMap pairs={status.pairs} selected={p?.pair ?? ''} onSelect={select} />
         <Activity events={bot.events} outdated={bot.outdated} />
@@ -52,6 +55,7 @@ export function Monitoring({ source, bot, theme, onSetup }: Props) {
       </div>
       <div className="col">
         <div id="detail">{p && <CoinDetail source={source} status={status} p={p} trades={bot.trades?.trades ?? []} theme={theme} />}</div>
+        <LiveLog source={source} status={status} pair={p?.pair ?? ''} />
         <Trades list={bot.trades} />
       </div>
     </main>

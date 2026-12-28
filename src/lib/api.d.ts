@@ -96,6 +96,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Langkah yang dikerjakan bot beberapa menit terakhir, terlama lebih dulu. */
+        get: operations["getTrace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/equity": {
         parameters: {
             query?: never;
@@ -163,8 +180,57 @@ export interface components {
             idr_held: number;
             /** @description IDR ditambah nilai posisi milik bot */
             equity: number;
+            /** @description Saldo setiap aset, IDR dulu; kosong sebelum saldo terbaca */
+            wallet: components["schemas"]["Asset"][];
+            /** @description Modal terbesar yang boleh masuk ke satu koin */
+            slot: number;
+            cycle: components["schemas"]["Cycle"];
             day: components["schemas"]["Day"];
             pairs: components["schemas"]["PairStatus"][];
+        };
+        Asset: {
+            /** @example btc */
+            asset: string;
+            free: number;
+            /** @description Tertahan order terbuka */
+            held: number;
+            /** @description Bagian yang dibeli bot; selebihnya tidak pernah disentuh bot */
+            bot: number;
+            /** @description Harga dalam IDR; 0 bila bot tidak memantau koin ini */
+            price: number;
+        };
+        /** @description Putaran pemeriksaan terakhir */
+        Cycle: {
+            /** Format: int64 */
+            count: number;
+            /** Format: date-time */
+            finished_at: string;
+            /** Format: int64 */
+            duration_ms: number;
+            /**
+             * Format: int64
+             * @description Jarak antar siklus
+             */
+            interval_ms: number;
+        };
+        Step: {
+            /** Format: int64 */
+            seq: number;
+            /** Format: date-time */
+            time: string;
+            /** @description Kosong bila menyangkut seluruh bot */
+            pair: string;
+            /** @enum {string} */
+            stage: "price" | "candle" | "order" | "guard" | "model" | "decide" | "balance" | "cycle" | "error";
+            message: string;
+        };
+        Trace: {
+            /**
+             * Format: int64
+             * @description Nomor langkah terbaru
+             */
+            last: number;
+            steps: components["schemas"]["Step"][];
         };
         /** @description Hasil terealisasi hari ini (WIB) */
         Day: {
@@ -478,6 +544,31 @@ export interface operations {
                     "application/json": components["schemas"]["Event"][];
                 };
             };
+            401: components["responses"]["Error"];
+        };
+    };
+    getTrace: {
+        parameters: {
+            query?: {
+                /** @description Hanya langkah setelah nomor ini */
+                after?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Langkah baru */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trace"];
+                };
+            };
+            400: components["responses"]["Error"];
             401: components["responses"]["Error"];
         };
     };
