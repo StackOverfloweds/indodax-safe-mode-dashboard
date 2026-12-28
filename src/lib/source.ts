@@ -1,0 +1,87 @@
+import type { components } from './api'
+
+type S = components['schemas']
+export type Status = S['Status']
+export type PairStatus = S['PairStatus']
+export type Candle = S['Candle']
+export type Trade = S['Trade']
+export type TradeList = S['TradeList']
+export type Tick = S['Tick']
+export type BotEvent = S['Event']
+export type EquityPoint = S['EquityPoint']
+
+/** Source adalah asal data dashboard: bot sungguhan atau data contoh. */
+export interface Source {
+  demo: boolean
+  status(): Promise<Status>
+  candles(pair: string): Promise<Candle[]>
+  ticks(pair: string): Promise<Tick[]>
+  events(): Promise<BotEvent[]>
+  equity(): Promise<EquityPoint[]>
+  trades(): Promise<TradeList>
+  setPaused(paused: boolean): Promise<void>
+}
+
+export type Problem = 'token' | 'network' | 'old' | 'server'
+
+export class SourceError extends Error {
+  constructor(
+    readonly problem: Problem,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+/** Mengembalikan alamat dasar yang rapi, atau null bila bukan alamat http. */
+export function cleanUrl(input: string): string | null {
+  const text = input.trim()
+  try {
+    const u = new URL(/^[a-z]+:\/\//i.test(text) ? text : `http://${text}`)
+    if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.username || u.password) return null
+    return u.origin + u.pathname.replace(/\/+$/, '')
+  } catch {
+    return null
+  }
+}
+
+/** Token hanya aman lewat http bila bot ada di komputer yang sama. */
+export function isExposed(url: string): boolean {
+  const u = new URL(url)
+  return u.protocol === 'http:' && !/^(localhost|127(\.\d+){3}|\[::1\])$/.test(u.hostname)
+}
+
+export function httpSource(base: string, token: string): Source {
+  async function call<T>(path: string, method = 'GET'): Promise<T> {
+    let res: Response
+    try {
+      res = await fetch(`${base}/api/v1${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(8000),
+        cache: 'no-store',
+      })
+    } catch {
+      throw new SourceError('network', `Bot di ${base} tidak menjawab.`)
+    }
+    if (res.status === 401) throw new SourceError('token', 'Token ditolak bot.')
+    if (res.status === 404 && !path.includes('?')) throw new SourceError('old', 'Versi bot belum mendukung data ini.')
+    const body: unknown = await res.json().catch(() => null)
+    if (!res.ok || body === null) {
+      const msg = (body as { error?: string } | null)?.error
+      throw new SourceError(res.status === 404 ? 'old' : 'server', msg ?? `Bot menjawab HTTP ${res.status}.`)
+    }
+    return body as T
+  }
+  const q = encodeURIComponent
+  return {
+    demo: false,
+    status: () => call('/status'),
+    candles: (p) => call(`/candles?pair=${q(p)}`),
+    ticks: (p) => call(`/ticks?pair=${q(p)}`),
+    events: () => call('/events'),
+    equity: () => call('/equity'),
+    trades: () => call('/trades?limit=200'),
+    setPaused: async (v) => void (await call(`/entries/${v ? 'pause' : 'resume'}`, 'POST')),
+  }
+}

@@ -1,0 +1,173 @@
+import { signedPercent } from './format'
+import type { BotEvent, Candle, EquityPoint, PairStatus, Source, Status, Tick, Trade } from './source'
+import { levels, TREND } from './strategy'
+
+// Data contoh: harga acak yang dijalankan lewat aturan strategi yang sama, sehingga
+// setiap angka di layar saling cocok. Tidak ada hubungannya dengan harga sungguhan.
+
+const TF = 4 * 3600
+const N = TREND * 2
+const COINS: [pair: string, price: number, vol: number, drift: number][] = [
+  ['btc_idr', 1.62e9, 0.009, 0.00045],
+  ['eth_idr', 6.1e7, 0.012, -0.0001],
+  ['xrp_idr', 3.9e4, 0.015, 0.0005],
+  ['doge_idr', 3.4e3, 0.018, -0.0004],
+  ['bnb_idr', 1.45e7, 0.009, 0.0003],
+  ['ada_idr', 1.1e4, 0.015, -0.0005],
+  ['ltc_idr', 1.7e6, 0.012, 0],
+  ['sol_idr', 3.2e6, 0.015, 0.0006],
+  ['trx_idr', 5.4e3, 0.007, 0.0002],
+  ['link_idr', 3.6e5, 0.014, -0.0002],
+]
+
+function rng(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const iso = (s: number) => new Date(s * 1000).toISOString()
+
+interface Sim {
+  candles: Candle[]
+  trades: Trade[]
+  equity: number[]
+  status: PairStatus
+}
+
+function simulate(index: number, end: number): Sim {
+  const [pair, target, vol, drift] = COINS[index]!
+  const r = rng(index * 7919 + 11)
+  const gauss = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r())
+  const candles: Candle[] = []
+  let price = 1
+  let mood = 0
+  for (let i = 0; i < N; i++) {
+    mood = mood * 0.985 + gauss() * vol * 0.03
+    const open = price
+    price *= Math.exp(drift + mood + gauss() * vol)
+    const wick = () => 1 + Math.abs(gauss()) * vol * 0.4
+    candles.push({ time: end - (N - 1 - i) * TF, open, high: Math.max(open, price) * wick(), low: Math.min(open, price) / wick(), close: price, volume: 1 + r() * 9 })
+  }
+  const k = target / price
+  for (const c of candles) (['open', 'high', 'low', 'close'] as const).forEach((f) => (c[f] *= k))
+
+  const lv = levels(candles)
+  const trades: Trade[] = []
+  const equity: number[] = []
+  let cash = 1e6
+  let pos: { qty: number; entry: number; stop: number; at: number } | null = null
+  let atr = 0
+  candles.forEach((c, i) => {
+    atr = i ? atr + (c.high - c.low - atr) / 60 : c.high - c.low
+    const [b, x, t] = [lv.breakout[i], lv.exit[i], lv.trend[i]]
+    if (b != null && x != null && t != null) {
+      if (pos && (c.low <= pos.stop || c.close < x)) {
+        const exit = c.low <= pos.stop ? pos.stop : c.close
+        const pnl = pos.qty * (exit * 0.9959 - pos.entry * 1.002)
+        trades.push({
+          id: `${pair}-${i}`, pair, opened_at: iso(pos.at), closed_at: iso(c.time + TF), entry: pos.entry, exit, qty: pos.qty, pnl,
+          pnl_pct: (pnl / (pos.qty * pos.entry)) * 100, reason: exit === pos.stop ? 'stop_loss' : 'trend_exit', estimated: false,
+        })
+        cash += pnl
+        pos = null
+      } else if (!pos && c.close > b && c.close > t) {
+        const stop = c.close - 5 * atr
+        pos = { qty: Math.min(cash, (cash * 0.04 * c.close) / (c.close - stop)) / c.close, entry: c.close, stop, at: c.time + TF }
+      }
+    }
+    equity.push(cash + (pos ? pos.qty * (c.close - pos.entry) : 0))
+  })
+  const last = candles[N - 1]!
+  const open = pos as { qty: number; entry: number; stop: number; at: number } | null
+  const volChange = 0.75 + r() * 0.6
+  return {
+    candles: candles.slice(-(TREND + 60)), trades, equity,
+    status: {
+      pair, last: last.close, bid: last.close, ask: last.close * 1.0004,
+      high_24h: Math.max(...candles.slice(-6).map((c) => c.high)), low_24h: Math.min(...candles.slice(-6).map((c) => c.low)),
+      signal: {
+        action: 'wait', ready: true, candle_time: iso(last.time), close: last.close,
+        breakout: lv.breakout[N - 1]!, exit_level: lv.exit[N - 1]!, trend: lv.trend[N - 1]!, atr,
+      },
+      advice: { candle_time: iso(last.time), prob_up: 0.46 + r() * 0.08, vol_change: volChange, scale: Math.max(0.5, Math.min(1, 1 / volChange)), version: 'contoh' },
+      position: open && {
+        qty: open.qty, entry: open.entry, cost: open.qty * open.entry, take_profit: 0, stop_loss: open.stop, pnl: 0, pnl_pct: 0, opened_at: iso(open.at),
+      },
+      entries: [], exiting: false, note: '', updated_at: iso(end), error: '',
+    },
+  }
+}
+
+export function demoSource(now = () => Date.now()): Source {
+  const started = now()
+  // Candle terakhir selalu yang sudah tutup.
+  const end = Math.floor(started / 1000 / TF) * TF - TF
+  const sims = COINS.map((_, i) => simulate(i, end))
+  const live = rng(started | 0)
+  const ticks: Tick[][] = sims.map((s, i) => {
+    let p = s.status.last
+    return Array.from({ length: 180 }, () => (p *= 1 + (live() - 0.5) * COINS[i]![2] * 0.12))
+      .reverse()
+      .map((v, j) => ({ time: Math.floor(started / 1000) - (180 - j) * 10, price: j === 179 ? s.status.last : v }))
+  })
+  const sum = (i: number) => sims.reduce((t, s) => t + s.equity[i]!, 0)
+  const trades = sims.flatMap((s) => s.trades).sort((a, b) => b.closed_at.localeCompare(a.closed_at))
+  let paused = false
+
+  function step() {
+    const t = now()
+    sims.forEach((s, i) => {
+      const line = ticks[i]!
+      if (t / 1000 - line[line.length - 1]!.time < 2) return
+      const p = s.status
+      const next = p.last * (1 + (live() - 0.5) * COINS[i]![2] * 0.12)
+      Object.assign(p, { last: next, bid: next, ask: next * 1.0004, updated_at: new Date(t).toISOString() })
+      p.high_24h = Math.max(p.high_24h, next)
+      p.low_24h = Math.min(p.low_24h, next)
+      if (p.position) {
+        p.position.pnl = p.position.qty * next - p.position.cost
+        p.position.pnl_pct = (p.position.pnl / p.position.cost) * 100
+      }
+      line.push({ time: Math.floor(t / 1000), price: next })
+      if (line.length > 360) line.shift()
+    })
+  }
+
+  const events: BotEvent[] = sims
+    .flatMap(({ status: p }): BotEvent[] => [
+      { time: iso(end + TF + 4), pair: p.pair, kind: 'scan', message: `candle baru dinilai: ${p.signal.action}` },
+      ...(p.position ? [{ time: p.position.opened_at, pair: p.pair, kind: 'buy' as const, message: 'terbeli, stop loss aktif' }] : []),
+    ])
+    .concat(trades.slice(0, 6).map((t) => ({ time: t.closed_at, pair: t.pair, kind: 'sell' as const, message: `terjual (${t.reason}), hasil ${signedPercent(t.pnl_pct, 2)}` })))
+    .sort((a, b) => b.time.localeCompare(a.time))
+
+  const status = (): Status => {
+    step()
+    const pairs = sims.map((s) => structuredClone(s.status))
+    const free = sims.reduce((t, s) => t + s.equity[N - 1]!, 0) - pairs.reduce((t, p) => t + (p.position ? p.position.qty * p.signal.close : 0), 0)
+    return {
+      mode: 'paper', started_at: new Date(started - 9 * 3600_000).toISOString(), timeframe_minutes: 240, paused, halted: false,
+      idr_free: free, idr_held: 0, equity: free + pairs.reduce((t, p) => t + (p.position ? p.position.qty * p.last : 0), 0),
+      day: { date: new Date(started).toISOString().slice(0, 10), start_equity: sum(N - 7), realized: 0 }, pairs,
+    }
+  }
+  const at = (pair: string) => sims.findIndex((s) => s.status.pair === pair)
+  return {
+    demo: true,
+    status: async () => status(),
+    candles: async (p) => sims[at(p)]?.candles ?? [],
+    ticks: async (p) => [...(ticks[at(p)] ?? [])],
+    events: async () => [...events],
+    equity: async (): Promise<EquityPoint[]> =>
+      Array.from({ length: 540 }, (_, i) => N - 540 + i).map((i) => ({ time: end - (N - 1 - i) * TF + TF, equity: sum(i) })),
+    trades: async () => ({ total: trades.length, wins: trades.filter((t) => t.pnl > 0).length, pnl: trades.reduce((t, x) => t + x.pnl, 0), trades }),
+    setPaused: async (v) => {
+      paused = v
+      events.unshift({ time: new Date(now()).toISOString(), pair: '', kind: 'info', message: v ? 'pembelian baru dijeda' : 'pembelian baru dilanjutkan' })
+    },
+  }
+}
