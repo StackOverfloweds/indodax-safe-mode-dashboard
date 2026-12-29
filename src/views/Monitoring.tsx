@@ -7,6 +7,7 @@ import { DecisionMap, sortPairs } from '../components/DecisionMap'
 import { LineChart } from '../components/LineChart'
 import { LiveLog } from '../components/LiveLog'
 import { Outlook } from '../components/Outlook'
+import { Recommend } from '../components/Recommend'
 import { Trades } from '../components/Trades'
 import { clock, coin, dateTime, duration, percent, rupiah, rupiahShort, signedPercent, signedRupiah } from '../lib/format'
 import type { PairStatus, Source, Status } from '../lib/source'
@@ -49,6 +50,7 @@ export function Monitoring({ source, bot, theme, onSetup }: Props) {
         <Equity bot={bot} status={status} />
       </section>
       <Account source={source} />
+      <Recommend source={source} onSelect={select} />
       <Capital status={status} demo={source.demo} onSelect={select} />
       <div className="col">
         <DecisionMap pairs={status.pairs} selected={p?.pair ?? ''} onSelect={select} />

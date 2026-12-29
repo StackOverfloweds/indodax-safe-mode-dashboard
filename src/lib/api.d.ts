@@ -146,6 +146,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recommendation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Saran per koin untuk rupiah di akun Indodax, dengan perhitungan yang sama seperti mode live. Tidak pernah mengirim order. */
+        get: operations["getRecommendation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/entries/pause": {
         parameters: {
             query?: never;
@@ -220,6 +237,41 @@ export interface components {
             updated_at: string;
             /** @description IDR dulu, lalu menurut nilai */
             assets: components["schemas"]["AccountAsset"][];
+        };
+        Recommendation: {
+            /**
+             * @description Keadaan pembacaan saldo
+             * @enum {string}
+             */
+            state: "off" | "live" | "loading" | "ok" | "error";
+            /** Format: date-time */
+            updated_at: string;
+            /** @description Seluruh rupiah di akun; koin pribadi tidak dihitung */
+            capital: number;
+            free: number;
+            /** @description Jatah terbesar per koin */
+            slot: number;
+            /** @description Modal agar semua koin bisa dibeli; 0 bila belum diketahui */
+            min_capital: number;
+            /** @description Jumlah koin terbanyak yang cocok untuk modal ini */
+            fits: number;
+            /** @description Kosong sebelum saldo terbaca */
+            items: components["schemas"]["Suggestion"][];
+        };
+        Suggestion: {
+            pair: string;
+            /** @enum {string} */
+            action: "buy" | "sell" | "hold" | "wait";
+            reason: string;
+            /** @description Rupiah yang disarankan; untuk wait, perkiraan bila sinyal muncul pada harga sekarang (0 = tidak bisa dibeli) */
+            amount: number;
+            qty: number;
+            /** @description Harga stop loss; untuk hold, batas jual strategi */
+            stop: number;
+            /** @description Perkiraan rugi bila stop loss kena */
+            loss: number;
+            /** @description Nilai koin ini yang sudah ada di akun */
+            owned: number;
         };
         AccountAsset: {
             /** @example btc */
@@ -651,6 +703,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    getRecommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saran terbaru */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recommendation"];
                 };
             };
             401: components["responses"]["Error"];

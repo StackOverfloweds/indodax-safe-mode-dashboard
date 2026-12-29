@@ -3,6 +3,7 @@ import { groupEvents } from '../components/Activity'
 import { sortPairs } from '../components/DecisionMap'
 import { headline } from '../views/Monitoring'
 import { filterSteps } from '../components/LiveLog'
+import { headline as advice, sizeWarning, sortSuggestions } from './recommend'
 import { holding, outside, split, summarize } from './capital'
 import { demoSource } from './demo'
 import { rupiah, rupiahShort, signedPercent } from './format'
@@ -153,4 +154,17 @@ test('ringkasan saldo akun', () => {
   expect(s).toMatchObject({ total: 23_710, idr: 5000, held: 700 })
   expect([s.coins, s.small, s.unknown].map((l) => l.map((x) => x.asset))).toEqual([['btc'], ['doge'], ['aneh']])
   expect(summarize([])).toMatchObject({ total: 0, idr: 0, coins: [] })
+})
+
+test('rekomendasi', async () => {
+  const r = await demoSource().recommendation()
+  expect(r.items).toHaveLength(10)
+  const s = (pair: string, action: 'buy' | 'sell' | 'hold' | 'wait') => ({ ...r.items[0]!, pair, action, amount: 86_000 })
+  expect(sortSuggestions([s('a_idr', 'wait'), s('b_idr', 'hold'), s('c_idr', 'buy')]).map((x) => x.action)).toEqual(['buy', 'hold', 'wait'])
+  expect(advice({ ...r, items: [s('trx_idr', 'buy'), s('btc_idr', 'sell')] })).toBe('Beli TRX sekitar Rp86.000. Strategi menyarankan keluar dari BTC.')
+  expect(advice({ ...r, items: [s('trx_idr', 'wait')] })).toMatch(/^Jangan membeli dulu/)
+  expect(sizeWarning(r)).toBeNull()
+  expect(sizeWarning({ ...r, min_capital: 0, fits: 0 })).toBeNull()
+  expect(sizeWarning({ ...r, fits: 0 })).toMatch(/belum cukup.*Rp460\.000/)
+  expect(sizeWarning({ ...r, fits: 4 })).toMatch(/sekitar 4 koin/)
 })
