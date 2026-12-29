@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { coin, rupiah } from '../lib/format'
 import { cleanUrl, httpSource, isExposed, type PairStatus, SourceError } from '../lib/source'
+import { modeName } from '../lib/mode'
 import type { Connection } from '../lib/storage'
 import type { BotData } from '../lib/useBot'
 
@@ -44,7 +45,7 @@ export function Setup({ connection, demo, bot, onConnect, onDisconnect, onDemo, 
             </p>
           ) : status && connection ? (
             <p>
-              Tersambung ke <b>{connection.url}</b> dalam mode {status.mode === 'live' ? 'uang sungguhan' : 'simulasi'}.{' '}
+              Tersambung ke <b>{connection.url}</b> dalam mode {modeName(status.mode).toLowerCase()}.{' '}
               <button className="link" onClick={onDisconnect}>Putuskan</button>
             </p>
           ) : (
@@ -72,7 +73,7 @@ export function Setup({ connection, demo, bot, onConnect, onDisconnect, onDemo, 
           {status && (
             <>
               <ul className="summary">
-                <li>{status.paused ? 'Pembelian sedang dijeda' : 'Bot boleh membeli saat ada sinyal'}</li>
+                <li>{status.mode === 'watch' ? 'Mode pantau: bot tidak membeli' : status.paused ? 'Pembelian sedang dijeda' : 'Bot boleh membeli saat ada sinyal'}</li>
                 <li>{pairs.filter((p) => p.position).length} posisi terbuka, ekuitas {rupiah(status.equity)}</li>
                 <li>{pairs.some((p) => p.advice) ? 'Prediksi deep learning aktif' : 'Prediksi deep learning tidak aktif; bot tetap bekerja tanpanya'}</li>
               </ul>

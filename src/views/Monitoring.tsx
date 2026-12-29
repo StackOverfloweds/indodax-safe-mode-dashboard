@@ -156,7 +156,8 @@ function Alerts({ bot, status, onSetup }: { bot: BotData; status: Status; onSetu
   if (blocked) list.push(['bad', `${blocked.error}.${open ? ' Stop loss tidak terpantau selama itu.' : ''}`])
   else if (failing.length) list.push(['warn', `Data ${names(failing)} gagal dibaca. Bot mencoba lagi sendiri.`])
   if (status.halted) list.push(['warn', 'Batas rugi harian tercapai. Bot tidak membeli lagi sampai besok; posisi tetap dijaga.'])
-  if (status.paused) list.push(['warn', 'Pembelian dijeda. Posisi yang ada tetap dijaga stop loss.'])
+  if (status.mode === 'watch') list.push(['info', 'Mode pantau: bot menilai pasar tetapi tidak membeli.'])
+  else if (status.paused) list.push(['warn', 'Pembelian dijeda. Posisi yang ada tetap dijaga stop loss.'])
   if (bot.outdated) list.push(['warn', 'Versi bot ini belum mengirim riwayat. Perbarui dari repo bot untuk grafik lengkap.'])
   return (
     <div className="alerts" aria-live="polite">

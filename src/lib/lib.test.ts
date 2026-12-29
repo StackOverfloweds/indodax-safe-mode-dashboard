@@ -9,6 +9,7 @@ import { headline as scanHeadline, pick } from './scan'
 import { headline as rankHeadline, rank, reliability } from './outlook'
 import { holding, outside, split, summarize } from './capital'
 import { demoSource } from './demo'
+import { blocked } from './mode'
 import { rupiah, rupiahShort, signedPercent } from './format'
 import { type Candle, cleanUrl, httpSource, isExposed, type PairStatus } from './source'
 import { buyLevel, conditions, levels, nextDecision, rail, stateOf } from './strategy'
@@ -209,4 +210,21 @@ test('peringkat peluang', async () => {
     'Bisa menebak besar gerakan, arahnya hanya sedikit', 'Bisa menebak besar gerakan, bukan arahnya', 'Bisa menebak besar gerakan, arahnya hanya sedikit',
     'Bisa menebak besar gerakan, arahnya hanya sedikit', 'Tidak lebih baik dari menebak', 'Tidak lebih baik dari menebak',
   ])
+})
+
+test('ganti mode', async () => {
+  const src = demoSource()
+  expect(blocked(await src.mode(), 'live', 'UANG SUNGGUHAN')).toMatch(/Data contoh/)
+  expect((await src.changeMode('watch', '')).mode).toBe('watch')
+  expect((await src.status()).mode).toBe('watch')
+  const info = { ...(await src.mode()), live_block: '' }
+  expect(blocked(info, 'watch', '')).toMatch(/sedang dipakai/)
+  expect(blocked(info, 'paper', '')).toBeNull()
+  expect(blocked(info, 'live', 'uang')).toMatch(/Ketik UANG SUNGGUHAN/)
+  expect(blocked(info, 'live', ' uang sungguhan ')).toBeNull()
+  expect(blocked({ ...info, next: 'paper' }, 'paper', '')).toMatch(/Sedang berganti ke Simulasi/)
+  const calls: RequestInit[] = []
+  vi.stubGlobal('fetch', async (_: string, init: RequestInit) => (calls.push(init), new Response('{"error":"Ketik dulu"}', { status: 409 })))
+  await expect(httpSource('http://x', 't').changeMode('live', 'A')).rejects.toThrow('Ketik dulu')
+  expect(calls[0]).toMatchObject({ method: 'POST', body: '{"mode":"live","confirm":"A"}' })
 })
