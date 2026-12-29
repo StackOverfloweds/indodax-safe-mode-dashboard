@@ -189,6 +189,26 @@ export const useAgent = (source: Source): Agent | null => useExtra(source, (s) =
 
 export const useOutlook = (source: Source): OutlookBoard | null => useExtra(source, (s) => s.outlook(), 20_000)
 
+/** Saran untuk sejumlah uang; diperbarui berkala. */
+export function usePlan(source: Source, amount: number): { plan: Recommendation | null; error: string } {
+  const [state, setState] = useState<{ from: Source; amount: number; plan: Recommendation | null; error: string } | null>(null)
+  usePoll(
+    async () => {
+      if (amount <= 0) return
+      try {
+        const plan = await source.plan(amount)
+        setState({ from: source, amount, plan, error: '' })
+      } catch (e) {
+        const error = e instanceof Error ? e.message : 'Gagal menghitung.'
+        setState((s) => ({ from: source, amount, plan: s?.from === source && s.amount === amount ? s.plan : null, error }))
+      }
+    },
+    15_000,
+    `${source.demo}:${amount}`,
+  )
+  return state?.from === source && state.amount === amount ? state : { plan: null, error: '' }
+}
+
 export function useNow(every = 1000): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {

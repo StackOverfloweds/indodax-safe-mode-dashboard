@@ -9,6 +9,7 @@ import { LineChart } from '../components/LineChart'
 import { LiveLog } from '../components/LiveLog'
 import { Opportunities } from '../components/Opportunities'
 import { Outlook } from '../components/Outlook'
+import { Planner } from '../components/Planner'
 import { Ranking } from '../components/Ranking'
 import { Recommend } from '../components/Recommend'
 import { Trades } from '../components/Trades'
@@ -54,6 +55,7 @@ export function Monitoring({ source, bot, theme, onSetup }: Props) {
         <Equity bot={bot} status={status} />
       </section>
       <Account source={source} />
+      <Planner source={source} onSelect={select} />
       <Recommend source={source} onSelect={select} />
       <AgentPanel source={source} status={status} onSelect={select} />
       <Ranking source={source} onSelect={select} />

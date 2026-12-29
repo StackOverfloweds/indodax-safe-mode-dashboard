@@ -1,5 +1,5 @@
 import { percent, rupiah, signedPercent } from './format'
-import type { Coin, BotEvent, Candle, EquityPoint, PairStatus, Source, Status, Step, Tick, Trade, Decision, ModeInfo } from './source'
+import type { Coin, BotEvent, Candle, EquityPoint, PairStatus, Source, Status, Step, Tick, Trade, Decision, ModeInfo, Recommendation } from './source'
 import { buyLevel, gap, levels, sellLevel, TREND } from './strategy'
 
 // Data contoh: harga acak yang dijalankan lewat aturan strategi yang sama, sehingga
@@ -179,6 +179,23 @@ export function demoSource(now = () => Date.now()): Source {
     .concat(trades.slice(0, 6).map((t) => ({ time: t.closed_at, pair: t.pair, kind: 'sell' as const, message: `terjual (${t.reason}), hasil ${signedPercent(t.pnl_pct, 2)}` })))
     .sort((a, b) => b.time.localeCompare(a.time))
 
+  const recommend = (capital: number, mine: boolean): Recommendation => {
+    const fits = Math.min(sims.length, Math.floor(capital / 50_000))
+    const slot = capital / Math.max(1, fits)
+    return {
+      state: 'ok', updated_at: new Date(now()).toISOString(), capital, free: capital, slot, min_capital: 50_000, fits,
+      items: status().pairs.map((p) => {
+        const own = !mine ? 0 : p.pair === 'btc_idr' ? 0.0021 * p.last : p.pair === 'xrp_idr' ? 45 * p.last : 0
+        if (own) return { pair: p.pair, action: 'hold' as const, reason: `Jual bila candle tutup di bawah ${rupiah(p.signal.exit_level)}`, amount: 0, qty: 0, stop: p.signal.exit_level, loss: 0, owned: own }
+        const dist = (5 * p.signal.atr) / p.ask
+        const amount = fits ? Math.max(Math.min(slot, 50_000), slot * Math.min(1, 0.04 / dist)) : 0
+        const buy = p.signal.action === 'buy'
+        const up = gap(p, buyLevel(p))
+        const reason = buy ? 'Harga menembus tertinggi 30 hari dan tren naik' : up > 0 ? `Perlu naik ${percent(up)} ke ${rupiah(buyLevel(p))}` : 'Di atas batas beli, menunggu candle tutup'
+        return { pair: p.pair, action: buy ? ('buy' as const) : ('wait' as const), reason, amount, qty: amount / p.ask, stop: p.ask * (1 - dist), loss: amount * (dist + 0.008), owned: 0 }
+      }),
+    }
+  }
   let mode: Status['mode'] = 'paper'
   const modeInfo = (): ModeInfo => ({ mode, next: '', live_block: 'Data contoh tidak terhubung ke Indodax', phrase: 'UANG SUNGGUHAN', error: '' })
   const status = (): Status => {
@@ -265,23 +282,8 @@ export function demoSource(now = () => Date.now()): Source {
       ]
       return { mode: 'trade', total: coins.length, scanned: coins.length, updated_at: new Date(now()).toISOString(), coins }
     },
-    recommendation: async () => {
-      const capital = 2_450_000
-      const slot = capital / sims.length
-      return {
-        state: 'ok', updated_at: new Date(now()).toISOString(), capital, free: capital, slot, min_capital: 50_000, fits: sims.length,
-        items: status().pairs.map((p) => {
-          const own = p.pair === 'btc_idr' ? 0.0021 * p.last : p.pair === 'xrp_idr' ? 45 * p.last : 0
-          if (own) return { pair: p.pair, action: 'hold' as const, reason: `Jual bila candle tutup di bawah ${rupiah(p.signal.exit_level)}`, amount: 0, qty: 0, stop: p.signal.exit_level, loss: 0, owned: own }
-          const dist = (5 * p.signal.atr) / p.ask
-          const amount = slot * Math.min(1, 0.04 / dist)
-          const buy = p.signal.action === 'buy'
-          const up = gap(p, buyLevel(p))
-          const reason = buy ? 'Harga menembus tertinggi 30 hari dan tren naik' : up > 0 ? `Perlu naik ${percent(up)} ke ${rupiah(buyLevel(p))}` : 'Di atas batas beli, menunggu candle tutup'
-          return { pair: p.pair, action: buy ? ('buy' as const) : ('wait' as const), reason, amount, qty: amount / p.ask, stop: p.ask * (1 - dist), loss: amount * (dist + 0.008), owned: 0 }
-        }),
-      }
-    },
+    recommendation: async () => recommend(2_450_000, true),
+    plan: async (amount) => recommend(amount, false),
     trades: async () => ({ total: trades.length, wins: trades.filter((t) => t.pnl > 0).length, pnl: trades.reduce((t, x) => t + x.pnl, 0), trades }),
     mode: async () => modeInfo(),
     changeMode: async (m) => {
