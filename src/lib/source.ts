@@ -22,6 +22,7 @@ export type Agent = S['Agent']
 export type Decision = S['Decision']
 export type OutlookBoard = S['OutlookBoard']
 export type OutlookCoin = S['OutlookCoin']
+export type ModeInfo = S['ModeInfo']
 export type Chance = S['Chance']
 export type Record = S['Record']
 
@@ -47,6 +48,9 @@ export interface Source {
   outlook(): Promise<OutlookBoard>
   trades(): Promise<TradeList>
   setPaused(paused: boolean): Promise<void>
+  mode(): Promise<ModeInfo>
+  /** confirm hanya dipakai untuk mode live. */
+  changeMode(mode: Status['mode'], confirm: string): Promise<ModeInfo>
 }
 
 export type Problem = 'token' | 'network' | 'old' | 'server'
@@ -79,12 +83,13 @@ export function isExposed(url: string): boolean {
 }
 
 export function httpSource(base: string, token: string): Source {
-  async function call<T>(path: string, method = 'GET'): Promise<T> {
+  async function call<T>(path: string, method = 'GET', body?: object): Promise<T> {
     let res: Response
     try {
       res = await fetch(`${base}/api/v1${path}`, {
         method,
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}`, ...(body && { 'Content-Type': 'application/json' }) },
+        body: body && JSON.stringify(body),
         signal: AbortSignal.timeout(8000),
         cache: 'no-store',
       })
@@ -93,12 +98,12 @@ export function httpSource(base: string, token: string): Source {
     }
     if (res.status === 401) throw new SourceError('token', 'Token ditolak bot.')
     if (res.status === 404 && !path.includes('?')) throw new SourceError('old', 'Versi bot belum mendukung data ini.')
-    const body: unknown = await res.json().catch(() => null)
-    if (!res.ok || body === null) {
-      const msg = (body as { error?: string } | null)?.error
+    const answer: unknown = await res.json().catch(() => null)
+    if (!res.ok || answer === null) {
+      const msg = (answer as { error?: string } | null)?.error
       throw new SourceError(res.status === 404 ? 'old' : 'server', msg ?? `Bot menjawab HTTP ${res.status}.`)
     }
-    return body as T
+    return answer as T
   }
   const q = encodeURIComponent
   return {
@@ -116,5 +121,7 @@ export function httpSource(base: string, token: string): Source {
     outlook: () => call('/outlook'),
     trades: () => call('/trades?limit=200'),
     setPaused: async (v) => void (await call(`/entries/${v ? 'pause' : 'resume'}`, 'POST')),
+    mode: () => call('/mode'),
+    changeMode: (mode, confirm) => call('/mode', 'POST', { mode, confirm }),
   }
 }

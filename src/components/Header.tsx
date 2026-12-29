@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { duration } from '../lib/format'
 import type { Mode, Theme } from '../lib/storage'
+import type { Source } from '../lib/source'
 import { type BotData, useNow } from '../lib/useBot'
+import { ModeSwitch } from './ModeSwitch'
 
 const THEMES: [Theme, string][] = [
   ['dark', 'Gelap'],
@@ -16,10 +18,11 @@ interface Props {
   theme: Theme
   onTheme(t: Theme): void
   bot: BotData
+  source: Source | null
   demo: boolean
 }
 
-export function Header({ mode, onMode, canMonitor, theme, onTheme, bot, demo }: Props) {
+export function Header({ mode, onMode, canMonitor, theme, onTheme, bot, source, demo }: Props) {
   return (
     <header className="top">
       <div className="brand">
@@ -39,9 +42,9 @@ export function Header({ mode, onMode, canMonitor, theme, onTheme, bot, demo }: 
           Monitoring
         </button>
       </nav>
-      <Heartbeat bot={bot} demo={demo} />
+      <Heartbeat bot={bot} source={source} demo={demo} />
       <div className="top-end">
-        {mode === 'monitoring' && bot.status && <PauseButton bot={bot} paused={bot.status.paused} />}
+        {mode === 'monitoring' && bot.status && bot.status.mode !== 'watch' && <PauseButton bot={bot} paused={bot.status.paused} />}
         <div className="themes" role="group" aria-label="Tema">
           {THEMES.map(([id, label]) => (
             <button key={id} data-swatch={id} aria-pressed={theme === id} aria-label={`Tema ${label}`} title={label} onClick={() => onTheme(id)} />
@@ -52,25 +55,23 @@ export function Header({ mode, onMode, canMonitor, theme, onTheme, bot, demo }: 
   )
 }
 
-function Heartbeat({ bot, demo }: { bot: BotData; demo: boolean }) {
+function Heartbeat({ bot, source, demo }: { bot: BotData; source: Source | null; demo: boolean }) {
   const now = useNow()
   const { status, lastOk } = bot
-  if (demo) return <p className="beat">{badge('Data contoh', 'demo')}</p>
-  if (!status || lastOk === null) return <p className="beat" />
+  if (!source || !status || lastOk === null) return <div className="beat" />
+  if (demo) return <div className="beat"><span className="badge demo">Data contoh</span><ModeSwitch source={source} status={status} /></div>
   const late = now - lastOk > 10_000
   return (
-    <p className="beat">
-      {status.mode === 'live' ? badge('Uang sungguhan', 'live') : badge('Simulasi', 'paper')}
+    <div className="beat">
+      <ModeSwitch source={source} status={status} />
       <span className="beat-text">
         {/* key memulai ulang denyut pada setiap jawaban bot */}
         <i key={lastOk} className={late ? 'dot late' : 'dot'} />
         {late ? `Terputus ${duration(now - lastOk)}` : 'Tersambung'}
       </span>
-    </p>
+    </div>
   )
 }
-
-const badge = (text: string, kind: string) => <span className={`badge ${kind}`}>{text}</span>
 
 function PauseButton({ bot, paused }: { bot: BotData; paused: boolean }) {
   const [ask, setAsk] = useState(false)
