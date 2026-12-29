@@ -10,6 +10,7 @@ import { headline as rankHeadline, rank, reliability } from './outlook'
 import { holding, outside, split, summarize } from './capital'
 import { demoSource } from './demo'
 import { blocked } from './mode'
+import { parseAmount, planHeadline, rows, showAmount, totals } from './plan'
 import { rupiah, rupiahShort, signedPercent } from './format'
 import { type Candle, cleanUrl, httpSource, isExposed, type PairStatus } from './source'
 import { buyLevel, conditions, levels, nextDecision, rail, stateOf } from './strategy'
@@ -227,4 +228,24 @@ test('ganti mode', async () => {
   vi.stubGlobal('fetch', async (_: string, init: RequestInit) => (calls.push(init), new Response('{"error":"Ketik dulu"}', { status: 409 })))
   await expect(httpSource('http://x', 't').changeMode('live', 'A')).rejects.toThrow('Ketik dulu')
   expect(calls[0]).toMatchObject({ method: 'POST', body: '{"mode":"live","confirm":"A"}' })
+})
+
+test('kalkulator nominal', async () => {
+  expect(['Rp200.000', '200000', '', 'abc', '99999999999999999'].map(parseAmount)).toEqual([200_000, 200_000, 0, 0, 1_000_000_000_000])
+  expect([showAmount(200_000), showAmount(0)]).toEqual(['200.000', ''])
+  const src = demoSource()
+  const [r, b] = [await src.plan(250_000), await src.outlook()]
+  expect(r).toMatchObject({ capital: 250_000, fits: 5 })
+  const s = (pair: string, action: 'buy' | 'wait', amount: number) => ({ ...r.items[0]!, pair, action, amount, loss: amount / 10 })
+  const c = (pair: string, gain: number) => ({ ...b.coins[0]!, pair, outlook: [{ horizon: '1 hari', gain, flat: 0, loss: 1 - gain, trust: 1 }] })
+  const board = { ...b, coins: [c('a_idr', 0.3), c('b_idr', 0.6)] }
+  const plan = { ...r, items: [s('a_idr', 'wait', 50_000), s('x_idr', 'wait', 50_000), s('b_idr', 'wait', 50_000), s('c_idr', 'buy', 60_000)] }
+  expect(rows(plan, board).map((x) => x.item.pair)).toEqual(['c_idr', 'b_idr', 'a_idr', 'x_idr'])
+  expect(planHeadline(plan, rows(plan, board))).toBe('Beli C Rp60.000.')
+  expect(totals(plan)).toEqual({ spend: 60_000, rest: 190_000, loss: 6_000 })
+  expect(planHeadline({ ...plan, items: plan.items.slice(0, 2) }, rows({ ...plan, items: plan.items.slice(0, 2) }, null))).toMatch(/^Tunggu dulu/)
+  const small = await src.plan(40_000)
+  expect(planHeadline(small, rows(small, b))).toMatch(/Belum cukup. Pembelian terkecil Rp50\.000/)
+  vi.stubGlobal('fetch', async () => new Response('{"capital":7}'))
+  await expect(httpSource('http://x', 't').plan(200_000)).rejects.toThrow(/Perbarui bot/)
 })
