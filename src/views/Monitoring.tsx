@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Account } from '../components/Account'
+import { AgentPanel } from '../components/AgentPanel'
 import { Activity } from '../components/Activity'
 import { CoinDetail } from '../components/CoinDetail'
 import { Capital } from '../components/Capital'
@@ -11,6 +12,7 @@ import { Outlook } from '../components/Outlook'
 import { Recommend } from '../components/Recommend'
 import { Trades } from '../components/Trades'
 import { clock, coin, dateTime, duration, percent, rupiah, rupiahShort, signedPercent, signedRupiah } from '../lib/format'
+import { byAgent } from '../lib/agent'
 import type { PairStatus, Source, Status } from '../lib/source'
 import type { Theme } from '../lib/storage'
 import { buyLevel, gap, nextDecision, stateOf } from '../lib/strategy'
@@ -52,6 +54,7 @@ export function Monitoring({ source, bot, theme, onSetup }: Props) {
       </section>
       <Account source={source} />
       <Recommend source={source} onSelect={select} />
+      <AgentPanel source={source} status={status} onSelect={select} />
       <Opportunities source={source} />
       <Capital status={status} demo={source.demo} onSelect={select} />
       <div className="col">
@@ -82,6 +85,10 @@ export function headline(pairs: PairStatus[]): string {
   if (hold.length) parts.push(`Menahan ${names(hold)}.`)
   if (parts.length) return parts.join(' ')
   if (!wait.length) return 'Bot sedang membaca data pasar.'
+  if (wait.every(byAgent)) {
+    const best = wait.reduce((a, b) => (a.decision!.edge >= b.decision!.edge ? a : b))
+    return `Menunggu. Agen belum melihat keuntungan yang cukup; ${coin(best.pair)} paling mendekati.`
+  }
   const near = wait.reduce((a, b) => (gap(a, buyLevel(a)) <= gap(b, buyLevel(b)) ? a : b))
   const g = gap(near, buyLevel(near))
   return g <= 0 ? `Menunggu candle ${coin(near.pair)} tutup di atas batas beli.` : `Menunggu. ${coin(near.pair)} paling dekat ke batas beli, perlu naik ${percent(g)}.`
