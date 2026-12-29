@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Account, BotEvent, Candle, EquityPoint, Recommendation, Scan, Source, Status, Step, Tick, TradeList } from './source'
+import type { Account, Agent, BotEvent, Candle, EquityPoint, Recommendation, Scan, Source, Status, Step, Tick, TradeList } from './source'
 import { SourceError } from './source'
 
 /**
@@ -185,6 +185,7 @@ function useExtra<T>(source: Source, get: (s: Source) => Promise<T>, every = 10_
 export const useAccount = (source: Source): Account | null => useExtra(source, (s) => s.account())
 export const useRecommendation = (source: Source): Recommendation | null => useExtra(source, (s) => s.recommendation())
 export const useScan = (source: Source): Scan | null => useExtra(source, (s) => s.scan(), 20_000)
+export const useAgent = (source: Source): Agent | null => useExtra(source, (s) => s.agent(), 20_000)
 
 export function useNow(every = 1000): number {
   const [now, setNow] = useState(() => Date.now())

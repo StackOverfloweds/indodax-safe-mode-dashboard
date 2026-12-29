@@ -264,6 +264,17 @@ th:last-child, td:last-child { padding-right: 0; }
 .tabs button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }
 .scan-note { margin-top: 12px; }
 
+.advice .reason small { display: block; color: var(--ink-2); font-size: 0.86rem; }
+.agent-report { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px 32px; margin-top: 8px; }
+.agent-report h3 { margin-bottom: 8px; }
+.agent-report p { margin-top: 10px; }
+.legend.lines { margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.legend.lines .key { width: 14px; height: 3px; }
+.tip span { display: block; }
+.score { width: 100%; }
+.score th[colspan] { text-align: right; }
+.score th, .score td { white-space: normal; }
+
 /* Log langsung */
 .next { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .toggle { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }

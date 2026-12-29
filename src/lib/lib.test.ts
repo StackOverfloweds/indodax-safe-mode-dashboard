@@ -4,6 +4,7 @@ import { sortPairs } from '../components/DecisionMap'
 import { headline } from '../views/Monitoring'
 import { filterSteps } from '../components/LiveLog'
 import { headline as advice, sizeWarning, sortSuggestions } from './recommend'
+import { headline as agentHeadline, opinion, verdict, votes } from './agent'
 import { headline as scanHeadline, pick } from './scan'
 import { holding, outside, split, summarize } from './capital'
 import { demoSource } from './demo'
@@ -14,7 +15,7 @@ import { buyLevel, conditions, levels, nextDecision, rail, stateOf } from './str
 afterEach(() => vi.unstubAllGlobals())
 
 const pair = (o: Partial<PairStatus> = {}, s: Partial<PairStatus['signal']> = {}): PairStatus => ({
-  pair: 'btc_idr', last: 100, bid: 100, ask: 100, high_24h: 1, low_24h: 1, advice: null, position: null, entries: [], exiting: false, note: '', updated_at: '', error: '',
+  pair: 'btc_idr', last: 100, bid: 100, ask: 100, high_24h: 1, low_24h: 1, advice: null, decider: 'trend', decision: null, position: null, entries: [], exiting: false, note: '', updated_at: '', error: '',
   signal: { action: 'wait', ready: true, candle_time: '2026-12-28T08:00:00Z', close: 100, breakout: 120, exit_level: 80, trend: 130, atr: 1, ...s },
   ...o,
 })
@@ -180,4 +181,16 @@ test('pemindai koin', async () => {
   expect(scanHeadline({ ...s, coins: list })).toBe('Sinyal beli di BELI.')
   expect(scanHeadline({ ...s, coins: list.slice(0, 3) })).toMatch(/DEKAT paling dekat, perlu naik 2,0%/)
   expect(scanHeadline({ ...s, scanned: 0, coins: [] })).toMatch(/baru dimulai/)
+})
+
+test('agen', async () => {
+  const src = demoSource()
+  const [a, d] = [await src.agent(), (await src.status()).pairs[0]!.decision!]
+  expect([opinion({ ...d, enter: true, stay: true }, false), opinion({ ...d, enter: true, stay: true }, true), opinion({ ...d, enter: false, stay: false }, true), opinion({ ...d, enter: false, stay: false }, false)]).toEqual(['beli', 'tahan', 'jual', 'tunggu'])
+  expect(votes({ ...d, votes: 0.8, votes_stay: 1 }, false)).toBe('8 dari 10')
+  expect(verdict(a)).toMatch(/agen menghasilkan \+7,7% dan strategi tren \+2,0%\. Tetapi penurunan terdalamnya 14,8%/)
+  expect(verdict({ ...a, recent: null })).toBeNull()
+  expect(agentHeadline(a)).toMatch(/memutuskan sendiri/)
+  expect(agentHeadline({ ...a, deciding: false })).toMatch(/belum lulus/)
+  expect(agentHeadline({ ...a, deciding: false, lessons: 0, curve: [], error: 'x' })).toMatch(/belum berjalan/)
 })

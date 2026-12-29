@@ -1,5 +1,5 @@
 import { percent, rupiah, signedPercent } from './format'
-import type { Coin, BotEvent, Candle, EquityPoint, PairStatus, Source, Status, Step, Tick, Trade } from './source'
+import type { Coin, BotEvent, Candle, EquityPoint, PairStatus, Source, Status, Step, Tick, Trade, Decision } from './source'
 import { buyLevel, gap, levels, sellLevel, TREND } from './strategy'
 
 // Data contoh: harga acak yang dijalankan lewat aturan strategi yang sama, sehingga
@@ -94,6 +94,8 @@ function simulate(index: number, end: number): Sim {
         breakout: lv.breakout[N - 1]!, exit_level: lv.exit[N - 1]!, trend: lv.trend[N - 1]!, atr,
       },
       advice: { candle_time: iso(last.time), prob_up: 0.46 + r() * 0.08, vol_change: volChange, scale: Math.max(0.5, Math.min(1, 1 / volChange)), version: 'contoh' },
+      decider: 'agent',
+      decision: null,
       position: open && {
         qty: open.qty, entry: open.entry, cost: open.qty * open.entry, take_profit: 0, stop_loss: open.stop, pnl: 0, pnl_pct: 0, opened_at: iso(open.at),
       },
@@ -102,11 +104,23 @@ function simulate(index: number, end: number): Sim {
   }
 }
 
+/** Keputusan contoh: makin dekat ke batas beli, makin besar perkiraan keuntungannya. */
+function decide(p: PairStatus): Decision {
+  const edge = p.position ? 0.6 : Math.max(-0.9, 0.24 - gap(p, buyLevel(p)) / 40)
+  const enter = edge > 0.3
+  const factor = (name: string, effect: number) => ({ name, effect })
+  return {
+    candle_time: p.signal.candle_time, enter, stay: edge > -0.51, edge, buy_above: 0.3, sell_below: -0.51, votes: enter ? 0.8 : edge > 0.1 ? 0.3 : 0, votes_stay: edge > -0.4 ? 1 : 0.4,
+    factors: [factor('posisi di rentang 30 hari', edge / 2), factor('arah tren 200 hari', p.last > p.signal.trend ? 0.2 : -0.2), factor('gejolak 7 hari', -0.1)], lessons: 208, approved: false,
+  }
+}
+
 export function demoSource(now = () => Date.now()): Source {
   const started = now()
   // Candle terakhir selalu yang sudah tutup.
   const end = Math.floor(started / 1000 / TF) * TF - TF
   const sims = COINS.map((_, i) => simulate(i, end))
+  for (const { status: p } of sims) p.decision = decide(p)
   const live = rng(started | 0)
   const ticks: Tick[][] = sims.map((s, i) => {
     let p = s.status.last
@@ -205,6 +219,19 @@ export function demoSource(now = () => Date.now()): Source {
           { asset: 'xrp', free: 35, held: 10, price: price('xrp_idr') },
           { asset: 'doge', free: 0.1, held: 0, price: price('doge_idr') },
         ],
+      }
+    },
+    agent: async () => {
+      const score = (ret: number, drawdown: number, sharpe: number, trades: number) => ({ return: ret, drawdown, sharpe, trades })
+      const t = Math.floor(started / 1000)
+      return {
+        mode: 'decide', deciding: true, approved: false, lessons: 208, error: '', learned_until: iso(t - 86400), next_lesson: iso(t + 6 * 86400),
+        years: [
+          { year: '2025', agent: score(-1.7, 10.7, -0.1, 65), trend: score(-1.9, 6.4, -0.25, 40) },
+          { year: '2026', agent: score(7.8, 10.3, 0.48, 43), trend: score(3.9, 3.5, 0.54, 24) },
+        ],
+        recent: { year: '', agent: score(7.7, 14.8, 0.26, 101), trend: score(2, 6.9, 0.13, 64) },
+        curve: Array.from({ length: 120 }, (_, i) => ({ time: t - (119 - i) * 6 * 86400, agent: 1 + 0.0777 * (i / 119) + 0.05 * Math.sin(i / 9) * Math.sin((i / 119) * Math.PI), trend: 1 + 0.02 * (i / 119) + 0.025 * Math.sin(i / 11) * Math.sin((i / 119) * Math.PI) })),
       }
     },
     scan: async () => {
