@@ -163,6 +163,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outlook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Peringkat koin menurut perkiraan peluang untungnya. Hanya menentukan urutan beli koin utama; tidak pernah memicu beli atau jual. */
+        get: operations["getOutlook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scan": {
         parameters: {
             query?: never;
@@ -271,6 +288,55 @@ export interface components {
             updated_at: string;
             /** @description IDR dulu, lalu menurut nilai */
             assets: components["schemas"]["AccountAsset"][];
+        };
+        OutlookBoard: {
+            enabled: boolean;
+            /**
+             * Format: date-time
+             * @description Tahun 1 bila layanan belum pernah menjawab
+             */
+            updated_at: string;
+            error: string;
+            /** @description Persen biaya beli dan jual yang harus dilampaui agar disebut untung */
+            cost: number;
+            lessons: number;
+            /** @description Rapor tiap jangka waktu */
+            horizons: components["schemas"]["Record"][];
+            /** @description Dari skor tertinggi */
+            coins: components["schemas"]["OutlookCoin"][];
+        };
+        OutlookCoin: {
+            pair: string;
+            /** @description Koin utama */
+            core: boolean;
+            /** @description Peluang untung dikurangi peluang rugi dalam 1 hari */
+            score: number | null;
+            /** @description Dari jangka waktu terpendek */
+            outlook: components["schemas"]["Chance"][];
+        };
+        Chance: {
+            horizon: string;
+            /** @description Peluang naik melebihi biaya */
+            gain: number;
+            /** @description Peluang bergerak lebih kecil dari biaya */
+            flat: number;
+            /** @description Peluang turun melebihi biaya */
+            loss: number;
+            /** @description 0 = hanya rata-rata kejadian, 1 = sepenuhnya perkiraan model */
+            trust: number;
+        };
+        Record: {
+            horizon: string;
+            samples: number;
+            /** @description Persen lebih baik dari menebak rata-rata; negatif berarti lebih buruk */
+            skill: number;
+            /** @description Kemampuan membedakan naik dan turun; 0.5 = tebakan acak */
+            direction: number;
+            /** @description Sepersepuluh peluang untung tertinggi: rata-rata yang diucapkan, persen */
+            said: number;
+            /** @description Yang benar-benar terjadi pada kelompok itu dalam persen */
+            happened: number;
+            proven: boolean;
         };
         Scan: {
             /**
@@ -864,6 +930,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Agent"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    getOutlook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Peringkat terakhir */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlookBoard"];
                 };
             };
             401: components["responses"]["Error"];
