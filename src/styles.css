@@ -265,6 +265,28 @@ th:last-child, td:last-child { padding-right: 0; }
 .scan-note { margin-top: 12px; }
 
 .advice .reason small { display: block; color: var(--ink-2); font-size: 0.86rem; }
+.ranking .tabs { flex-wrap: wrap; }
+.doubt { color: var(--bad-ink); font-weight: 560; }
+.gain-bar { background: var(--good); }
+.flat-bar { background: var(--ink-3); opacity: 0.45; }
+.loss-bar { background: var(--bad); }
+.chance-key { display: flex; gap: 16px; margin-top: 16px; font-size: 0.85rem; color: var(--ink-2); }
+.chance-key li { display: flex; align-items: center; gap: 6px; }
+.chance-key i { width: 12px; height: 12px; border-radius: 3px; }
+.chances { margin: 6px 0 10px; font-size: 0.9rem; }
+.chances li { display: grid; grid-template-columns: 72px minmax(0, 1fr) 112px 100px; gap: 6px 14px; align-items: center; min-height: 40px; border-top: 1px solid var(--line); }
+.chances .link { justify-self: start; text-align: left; }
+.chance-bar { display: flex; gap: 2px; height: 12px; }
+.chance-bar i { flex-basis: 0; min-width: 2px; border-radius: 2px; }
+.chance-report { margin-top: 8px; overflow-x: auto; }
+.chance-report summary { cursor: pointer; padding: 8px 0; font-weight: 560; }
+@media (max-width: 640px) {
+  .chances li { grid-template-columns: 1fr auto auto; padding: 8px 0; }
+  .chance-bar { grid-column: 1 / -1; grid-row: 2; }
+  .chance-report table { font-size: 0.78rem; }
+  .chance-report th:last-child, .chance-report td:last-child { display: none; }
+  .chance-report th, .chance-report td { padding-left: 4px; padding-right: 4px; }
+}
 .agent-report { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px 32px; margin-top: 8px; }
 .agent-report h3 { margin-bottom: 8px; }
 .agent-report p { margin-top: 10px; }

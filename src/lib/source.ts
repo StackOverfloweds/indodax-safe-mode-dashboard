@@ -20,6 +20,10 @@ export type Scan = S['Scan']
 export type Coin = S['Coin']
 export type Agent = S['Agent']
 export type Decision = S['Decision']
+export type OutlookBoard = S['OutlookBoard']
+export type OutlookCoin = S['OutlookCoin']
+export type Chance = S['Chance']
+export type Record = S['Record']
 
 /** Source adalah asal data dashboard: bot sungguhan atau data contoh. */
 export interface Source {
@@ -39,6 +43,8 @@ export interface Source {
   scan(): Promise<Scan>
   /** Rapor agen reinforcement learning. */
   agent(): Promise<Agent>
+  /** Peringkat peluang untung dan rugi tiap koin. */
+  outlook(): Promise<OutlookBoard>
   trades(): Promise<TradeList>
   setPaused(paused: boolean): Promise<void>
 }
@@ -107,6 +113,7 @@ export function httpSource(base: string, token: string): Source {
     recommendation: () => call('/recommendation'),
     scan: () => call('/scan'),
     agent: () => call('/agent'),
+    outlook: () => call('/outlook'),
     trades: () => call('/trades?limit=200'),
     setPaused: async (v) => void (await call(`/entries/${v ? 'pause' : 'resume'}`, 'POST')),
   }

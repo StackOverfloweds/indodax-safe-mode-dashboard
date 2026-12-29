@@ -9,6 +9,7 @@ import { LineChart } from '../components/LineChart'
 import { LiveLog } from '../components/LiveLog'
 import { Opportunities } from '../components/Opportunities'
 import { Outlook } from '../components/Outlook'
+import { Ranking } from '../components/Ranking'
 import { Recommend } from '../components/Recommend'
 import { Trades } from '../components/Trades'
 import { clock, coin, dateTime, duration, percent, rupiah, rupiahShort, signedPercent, signedRupiah } from '../lib/format'
@@ -55,6 +56,7 @@ export function Monitoring({ source, bot, theme, onSetup }: Props) {
       <Account source={source} />
       <Recommend source={source} onSelect={select} />
       <AgentPanel source={source} status={status} onSelect={select} />
+      <Ranking source={source} onSelect={select} />
       <Opportunities source={source} />
       <Capital status={status} demo={source.demo} onSelect={select} />
       <div className="col">
