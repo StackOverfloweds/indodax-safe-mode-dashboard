@@ -257,6 +257,13 @@ th:last-child, td:last-child { padding-right: 0; }
 .advice .reason { white-space: normal; }
 .advice tr.wait .num, .advice tr.wait .reason { color: var(--ink-2); }
 
+.scan-tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 14px; }
+.scan-tools input { height: 40px; padding: 0 12px; border: 1px solid var(--ink-3); border-radius: 8px; background: var(--panel); min-width: 0; flex: 0 1 220px; }
+.tabs { display: flex; border: 1px solid var(--ink-3); border-radius: 8px; overflow: hidden; }
+.tabs button { height: 38px; padding: 0 14px; border: 0; background: none; cursor: pointer; }
+.tabs button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }
+.scan-note { margin-top: 12px; }
+
 /* Log langsung */
 .next { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .toggle { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }

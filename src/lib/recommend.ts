@@ -20,13 +20,10 @@ export function headline(r: Recommendation): string {
   return parts.join(' ')
 }
 
-const about = (v: number) => rupiah(Math.ceil(v / 10_000) * 10_000)
-
-/** Penjelasan bila modal tidak cukup untuk semua koin; null bila cukup. */
+/** Penjelasan bila modal membatasi jumlah koin; null bila tidak perlu. */
 export function sizeWarning(r: Recommendation): string | null {
-  const n = r.items.length
-  if (r.min_capital <= 0 || r.fits >= n) return null
-  const full = `Untuk ${n} koin dibutuhkan sekitar ${about(r.min_capital)}.`
-  if (r.fits === 0) return `Rupiah di akun belum cukup untuk membeli koin apa pun. ${full}`
-  return `Modal ini cukup untuk sekitar ${r.fits} koin. ${full} Tambah modal, atau kurangi daftar TRADING_PAIRS di .env bot.`
+  if (r.min_capital <= 0) return null
+  if (r.fits === 0) return `Rupiah di akun belum cukup. Bot mulai bisa membeli dari ${rupiah(r.min_capital)}.`
+  if (r.fits === 1) return `Modal ini hanya cukup untuk satu koin, jadi hampir semuanya masuk ke satu pembelian. Bila rugi dan sisanya di bawah ${rupiah(r.min_capital)}, bot berhenti membeli.`
+  return null
 }

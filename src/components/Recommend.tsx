@@ -13,7 +13,7 @@ export function Recommend({ source, onSelect }: { source: Source; onSelect(pair:
     <section className="panel recommend">
       <div className="panel-head">
         <h2>Rekomendasi untuk saldo Anda</h2>
-        <p className="muted">{source.demo ? 'Data contoh' : `Dihitung dari rupiah di akun: ${rupiah(r.capital)}`}</p>
+        <p className="muted">{source.demo ? 'Data contoh' : `Dihitung dari rupiah di akun: ${rupiah(r.capital)}${r.fits > 0 ? `, paling banyak ${r.fits} koin sekaligus` : ''}`}</p>
       </div>
       <p className="verdict">{headline(r)}</p>
       {warning && <p className="alert warn">{warning}</p>}
@@ -27,7 +27,7 @@ export function Recommend({ source, onSelect }: { source: Source; onSelect(pair:
               <td><button className="link" onClick={() => onSelect(s.pair)}><strong>{coin(s.pair)}</strong></button></td>
               <td><StateMark state={STATE_OF[s.action]} /></td>
               <td className="reason">{s.reason}</td>
-              <td className="num" data-label={s.action === 'wait' ? 'Perkiraan nilai' : 'Nilai'}>{value(s, r.fits < r.items.length)}</td>
+              <td className="num" data-label={s.action === 'wait' ? 'Perkiraan nilai' : 'Nilai'}>{value(s)}</td>
               <td className="num" data-label="Batas jual">{s.stop > 0 ? rupiah(s.stop) : '-'}</td>
               <td className="num" data-label="Rugi bila kena">{s.loss > 0 ? rupiah(s.loss) : '-'}</td>
             </tr>
@@ -42,9 +42,9 @@ export function Recommend({ source, onSelect }: { source: Source; onSelect(pair:
   )
 }
 
-function value(s: Suggestion, tight: boolean): string {
+function value(s: Suggestion): string {
   if (s.action === 'hold') return `Punya ${rupiah(s.owned)}`
   if (s.action === 'sell') return `Jual ${rupiah(s.amount)}`
   if (s.amount > 0) return rupiah(s.amount)
-  return tight && !s.reason.startsWith('Data harga') ? 'Terlalu kecil' : '-'
+  return '-'
 }
