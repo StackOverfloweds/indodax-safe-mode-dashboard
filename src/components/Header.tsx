@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { EMBEDDED } from '../lib/embed'
 import { duration } from '../lib/format'
 import type { Mode, Theme } from '../lib/storage'
 import type { Source } from '../lib/source'
@@ -34,14 +35,14 @@ export function Header({ mode, onMode, canMonitor, theme, onTheme, bot, source, 
         </svg>
         <strong>Safe Mode</strong>
       </div>
-      <nav className="segmented" aria-label="Tampilan">
+      {!EMBEDDED && <nav className="segmented" aria-label="Tampilan">
         <button aria-current={mode === 'setup' ? 'page' : undefined} onClick={() => onMode('setup')}>
           Setup
         </button>
         <button aria-current={mode === 'monitoring' ? 'page' : undefined} disabled={!canMonitor} onClick={() => onMode('monitoring')}>
           Monitoring
         </button>
-      </nav>
+      </nav>}
       <Heartbeat bot={bot} source={source} demo={demo} />
       <div className="top-end">
         {mode === 'monitoring' && bot.status && bot.status.mode !== 'watch' && <PauseButton bot={bot} paused={bot.status.paused} />}
