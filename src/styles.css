@@ -98,6 +98,27 @@ code { background: var(--raise); padding: 1px 6px; border-radius: 5px; font-size
 .badge { padding: 3px 9px; border-radius: 6px; border: 1px solid var(--line); color: var(--ink); font-weight: 560; }
 .badge.demo { background: var(--warn); border-color: var(--warn); color: #16191d; }
 .badge.live { background: var(--bad-ink); border-color: var(--bad-ink); color: var(--page); }
+.badge.mode { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; background: none; }
+.badge.mode:hover { border-color: var(--ink-3); }
+.badge.mode.watch { border-color: var(--buy); }
+.badge.mode.live { background: var(--bad-ink); border-color: var(--bad-ink); color: var(--page); }
+.mode-dialog { width: min(480px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); margin: auto; padding: 0; border: 1px solid var(--ink-3); border-radius: var(--radius); background: var(--panel); color: var(--ink); white-space: normal; }
+.mode-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.mode-dialog > div { display: grid; gap: 16px; padding: 20px; }
+.mode-dialog fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.mode-option { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.mode-option:hover { border-color: var(--ink-3); }
+.mode-option:has(:checked) { border-color: var(--buy); background: var(--raise); }
+.mode-option.live:has(:checked) { border-color: var(--bad); }
+.mode-option input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--buy); }
+.mode-option em { margin-left: 8px; font-style: normal; font-size: 0.82rem; color: var(--ink-2); }
+.mode-option small { display: block; margin-top: 2px; font-size: 0.88rem; color: var(--ink-2); }
+.mode-risk { display: grid; gap: 10px; font-size: 0.92rem; }
+.mode-risk ul { display: grid; gap: 5px; list-style: disc; padding-left: 18px; }
+.mode-risk label { display: grid; gap: 6px; }
+.mode-risk input { height: 42px; padding: 0 12px; border: 1px solid var(--ink-3); border-radius: 8px; background: var(--page); }
+.button.danger { background: var(--bad-ink); border-color: var(--bad-ink); color: var(--page); }
+.alert.info { border-color: var(--buy); }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--good); animation: beat 1.6s ease-out; }
 .dot.late { background: var(--bad); animation: none; }
 @keyframes beat { from { box-shadow: 0 0 0 0 var(--good); } to { box-shadow: 0 0 0 9px transparent; } }

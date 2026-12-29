@@ -46,7 +46,7 @@ export function App() {
   const view = source && mode === 'monitoring' ? 'monitoring' : 'setup'
   return (
     <>
-      <Header mode={view} onMode={go} canMonitor={source !== null && bot.status !== null} theme={theme} onTheme={setTheme} bot={bot} demo={demo} />
+      <Header mode={view} onMode={go} canMonitor={source !== null && bot.status !== null} theme={theme} onTheme={setTheme} bot={bot} source={source} demo={demo} />
       {view === 'monitoring' && source ? (
         <Monitoring source={source} bot={bot} theme={theme} onSetup={() => go('setup')} />
       ) : (

@@ -1,5 +1,5 @@
 import { percent, rupiah, signedPercent } from './format'
-import type { Coin, BotEvent, Candle, EquityPoint, PairStatus, Source, Status, Step, Tick, Trade, Decision } from './source'
+import type { Coin, BotEvent, Candle, EquityPoint, PairStatus, Source, Status, Step, Tick, Trade, Decision, ModeInfo } from './source'
 import { buyLevel, gap, levels, sellLevel, TREND } from './strategy'
 
 // Data contoh: harga acak yang dijalankan lewat aturan strategi yang sama, sehingga
@@ -179,6 +179,8 @@ export function demoSource(now = () => Date.now()): Source {
     .concat(trades.slice(0, 6).map((t) => ({ time: t.closed_at, pair: t.pair, kind: 'sell' as const, message: `terjual (${t.reason}), hasil ${signedPercent(t.pnl_pct, 2)}` })))
     .sort((a, b) => b.time.localeCompare(a.time))
 
+  let mode: Status['mode'] = 'paper'
+  const modeInfo = (): ModeInfo => ({ mode, next: '', live_block: 'Data contoh tidak terhubung ke Indodax', phrase: 'UANG SUNGGUHAN', error: '' })
   const status = (): Status => {
     step()
     const pairs = sims.map((s) => structuredClone(s.status))
@@ -190,7 +192,7 @@ export function demoSource(now = () => Date.now()): Source {
       wallet: [asset('idr', free, 0, 1), ...pairs.flatMap((p) => (p.position ? [asset(p.pair.replace('_idr', ''), p.position.qty, p.position.qty, p.last)] : []))],
       slot: equity / pairs.length,
       cycle: { count: cycles, finished_at: new Date(cycleAt).toISOString(), duration_ms: 90, interval_ms: 10_000 },
-      mode: 'paper', started_at: new Date(started - 9 * 3600_000).toISOString(), timeframe_minutes: 240, paused, halted: false,
+      mode, started_at: new Date(started - 9 * 3600_000).toISOString(), timeframe_minutes: 240, paused, halted: false,
       idr_free: free, idr_held: 0, equity,
       day: { date: new Date(started).toISOString().slice(0, 10), start_equity: sum(N - 7), realized: 0 }, pairs,
     }
@@ -281,6 +283,11 @@ export function demoSource(now = () => Date.now()): Source {
       }
     },
     trades: async () => ({ total: trades.length, wins: trades.filter((t) => t.pnl > 0).length, pnl: trades.reduce((t, x) => t + x.pnl, 0), trades }),
+    mode: async () => modeInfo(),
+    changeMode: async (m) => {
+      if (m !== 'live') mode = m
+      return modeInfo()
+    },
     setPaused: async (v) => {
       paused = v
       events.unshift({ time: new Date(now()).toISOString(), pair: '', kind: 'info', message: v ? 'pembelian baru dijeda' : 'pembelian baru dilanjutkan' })

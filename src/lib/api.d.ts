@@ -214,6 +214,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMode"];
+        put?: never;
+        /** @description Mengganti mode. Setelah diterima, API berhenti sebentar sampai siklus berjalan selesai dan mode baru mulai. Mode live butuh izin di .env, API key yang bisa trading, dan kalimat konfirmasi. */
+        post: operations["changeMode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/entries/pause": {
         parameters: {
             query?: never;
@@ -252,8 +269,11 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Status: {
-            /** @enum {string} */
-            mode: "paper" | "live";
+            /**
+             * @description watch: menilai tanpa membeli, memakai catatan simulasi
+             * @enum {string}
+             */
+            mode: "watch" | "paper" | "live";
             /** Format: date-time */
             started_at: string;
             timeframe_minutes: number;
@@ -288,6 +308,18 @@ export interface components {
             updated_at: string;
             /** @description IDR dulu, lalu menurut nilai */
             assets: components["schemas"]["AccountAsset"][];
+        };
+        ModeInfo: {
+            /** @enum {string} */
+            mode: "watch" | "paper" | "live";
+            /** @description Mode tujuan selama pergantian; kosong bila tidak sedang berganti */
+            next: string;
+            /** @description Alasan mode live belum bisa dipilih; kosong bila bisa */
+            live_block: string;
+            /** @description Kalimat yang harus diketik untuk mode live */
+            phrase: string;
+            /** @description Kegagalan pergantian terakhir */
+            error: string;
         };
         OutlookBoard: {
             enabled: boolean;
@@ -690,6 +722,15 @@ export interface components {
                 };
             };
         };
+        /** @description Keadaan mode */
+        Mode: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ModeInfo"];
+            };
+        };
         /** @description Keadaan jeda terbaru */
         Paused: {
             headers: {
@@ -996,6 +1037,42 @@ export interface operations {
                 };
             };
             401: components["responses"]["Error"];
+        };
+    };
+    getMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Mode"];
+            401: components["responses"]["Error"];
+        };
+    };
+    changeMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    mode: "watch" | "paper" | "live";
+                    /** @description Isi field phrase; hanya untuk mode live */
+                    confirm?: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Mode"];
+            401: components["responses"]["Error"];
+            409: components["responses"]["Error"];
         };
     };
     pauseEntries: {

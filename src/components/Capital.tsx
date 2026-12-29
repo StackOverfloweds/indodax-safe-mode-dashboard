@@ -15,7 +15,7 @@ export function Capital({ status, demo, onSelect }: { status: Status; demo: bool
   return (
     <section className="panel capital">
       <div className="panel-head">
-        <h2>{status.mode === 'paper' && !demo ? 'Modal simulasi dan pembagiannya' : 'Saldo dan pembagian modal'}</h2>
+        <h2>{status.mode !== 'live' && !demo ? 'Modal simulasi dan pembagiannya' : 'Saldo dan pembagian modal'}</h2>
         <p className="muted">
           {demo ? 'Data contoh' : status.mode === 'live' ? 'Saldo akun Indodax' : 'Saldo simulasi, bukan saldo akun Indodax Anda'}
         </p>
