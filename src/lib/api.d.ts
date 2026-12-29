@@ -146,6 +146,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Rapor agen reinforcement learning. Semua angka dari keputusan yang dibuat sebelum candle-nya dipelajari. */
+        get: operations["getAgent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scan": {
         parameters: {
             query?: never;
@@ -393,6 +410,13 @@ export interface components {
             signal: components["schemas"]["Signal"];
             /** @description Prediksi deep learning untuk candle terakhir; null bila tidak tersedia */
             advice: components["schemas"]["Advice"] | null;
+            /**
+             * @description Penentu signal.action: strategi tren, agen, atau masih menunggu agen
+             * @enum {string}
+             */
+            decider: "trend" | "agent" | "pending";
+            /** @description Keputusan agen untuk candle terakhir; null bila tidak tersedia */
+            decision: components["schemas"]["Decision"] | null;
             position: components["schemas"]["Position"] | null;
             entries: components["schemas"]["Entry"][];
             /** @description Market sell sedang diproses */
@@ -437,6 +461,73 @@ export interface components {
             /** @description Pengali ukuran posisi, 0,5 sampai 1. Hanya dipakai bila DL_SIZING=true */
             scale: number;
             version: string;
+        };
+        Decision: {
+            /** Format: date-time */
+            candle_time: string;
+            /** @description Membeli bila belum punya */
+            enter: boolean;
+            /** @description Tetap memegang bila sudah punya */
+            stay: boolean;
+            /** @description Perkiraan kelebihan nilai memegang koin dibanding tidak */
+            edge: number;
+            /** @description Dibeli bila edge di atas ini */
+            buy_above: number;
+            /** @description Dijual bila edge di bawah ini */
+            sell_below: number;
+            /** @description Porsi anggota agen yang ingin membeli, 0 sampai 1 */
+            votes: number;
+            /** @description Porsi anggota agen yang ingin tetap memegang, 0 sampai 1 */
+            votes_stay: number;
+            /** @description Pengamatan yang paling berpengaruh */
+            factors: components["schemas"]["Factor"][];
+            /** @description Jumlah pelajaran sejak pelatihan awal */
+            lessons: number;
+            /** @description Lulus syarat untuk memutuskan di mode live */
+            approved: boolean;
+        };
+        Factor: {
+            name: string;
+            /** @description Dalam persen; positif mendorong memegang koin */
+            effect: number;
+        };
+        Agent: {
+            /** @enum {string} */
+            mode: "decide" | "watch" | "off";
+            /** @description Keputusan agen sedang dijalankan bot */
+            deciding: boolean;
+            /** @description Lulus syarat untuk memutuskan di mode live */
+            approved: boolean;
+            lessons: number;
+            /** Format: date-time */
+            learned_until: string;
+            /** Format: date-time */
+            next_lesson: string;
+            error: string;
+            years: components["schemas"]["AgentVersus"][];
+            /** @description Dua tahun terakhir; null bila catatannya kurang */
+            recent: components["schemas"]["AgentVersus"] | null;
+            /** @description Nilai modal 1 sejak awal catatan */
+            curve: components["schemas"]["AgentPoint"][];
+        };
+        AgentVersus: {
+            year: string;
+            agent: components["schemas"]["AgentScore"];
+            trend: components["schemas"]["AgentScore"];
+        };
+        AgentScore: {
+            /** @description Persen */
+            return: number;
+            /** @description Penurunan terdalam dalam persen */
+            drawdown: number;
+            sharpe: number;
+            trades: number;
+        };
+        AgentPoint: {
+            /** Format: int64 */
+            time: number;
+            agent: number;
+            trend: number;
         };
         Position: {
             qty: number;
@@ -752,6 +843,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    getAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rapor terakhir */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agent"];
                 };
             };
             401: components["responses"]["Error"];

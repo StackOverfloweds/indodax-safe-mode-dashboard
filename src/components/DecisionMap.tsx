@@ -1,4 +1,5 @@
 import { coin, percent, rupiahShort, signedPercent } from '../lib/format'
+import { byAgent } from '../lib/agent'
 import type { PairStatus } from '../lib/source'
 import { buyLevel, gap, rail, sellLevel, stateOf } from '../lib/strategy'
 import { StateMark } from './StateMark'
@@ -27,6 +28,7 @@ export function DecisionMap({ pairs, selected, onSelect }: { pairs: PairStatus[]
           <li><i className="key buy" />Batas beli</li>
         </ul>
       </div>
+      {pairs.some(byAgent) && <p className="muted">Garis batas berasal dari strategi tren. Keputusan beli dan jual koin utama diambil agen.</p>}
       <ul className="rails">
         {sortPairs(pairs).map((p) => (
           <li key={p.pair}>
@@ -63,6 +65,8 @@ function Track({ p }: { p: PairStatus }) {
 
 function describe(p: PairStatus): string {
   if (stateOf(p) === 'baca') return p.error ? 'Data belum terbaca' : 'Mengumpulkan data'
+  if (byAgent(p)) return p.position ? `${signedPercent(p.position.pnl_pct)}, ${p.decision!.stay ? 'agen memilih menahan' : 'agen memilih keluar'}` : p.decision!.enter ? 'Agen memilih membeli' : `Agen: keuntungan ${signedPercent(p.decision!.edge, 2)}, butuh ${signedPercent(p.decision!.buy_above, 2)}`
+  if (p.decider === 'pending') return 'Menunggu keputusan agen'
   if (p.position) return `${signedPercent(p.position.pnl_pct)}, jual bila turun ${percent(Math.max(0, -gap(p, sellLevel(p))))}`
   const g = gap(p, buyLevel(p))
   return g <= 0 ? 'Di atas batas beli, menunggu candle tutup' : `Perlu naik ${percent(g)} untuk beli`
