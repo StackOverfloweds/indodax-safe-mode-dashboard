@@ -1,5 +1,5 @@
 import { percent, rupiah, signedPercent } from './format'
-import type { BotEvent, Candle, EquityPoint, PairStatus, Source, Status, Step, Tick, Trade } from './source'
+import type { Coin, BotEvent, Candle, EquityPoint, PairStatus, Source, Status, Step, Tick, Trade } from './source'
 import { buyLevel, gap, levels, sellLevel, TREND } from './strategy'
 
 // Data contoh: harga acak yang dijalankan lewat aturan strategi yang sama, sehingga
@@ -207,11 +207,25 @@ export function demoSource(now = () => Date.now()): Source {
         ],
       }
     },
+    scan: async () => {
+      const mine: Coin[] = status().pairs.map((p) => ({
+        pair: p.pair, last: p.last, volume: p.last * 40 + 2e9, spread: 0.1, stop_pct: (500 * p.signal.atr) / p.last, gap: gap(p, buyLevel(p)), action: p.signal.action, eligible: true, reason: '',
+      }))
+      const other = (pair: string, last: number, volume: number, stop_pct: number, g: number, action: Coin['action'], reason = ''): Coin => ({ pair, last, volume, spread: 0.3, stop_pct, gap: g, action, eligible: !reason, reason })
+      const coins = [...mine,
+        other('sui_idr', 41_200, 6.4e8, 11.2, 7.4, 'wait'),
+        other('hype_idr', 512_000, 3.1e9, 12.6, 3.1, 'wait'),
+        other('pippin_idr', 412, 5.7e9, 38, -4, 'buy', 'Terlalu bergejolak, stop loss 38% dari harga'),
+        other('qnt_idr', 1_720_000, 1.9e8, 12.9, 18, 'wait', 'Terlalu sepi, sulit dijual saat harga jatuh'),
+        other('usdt_idr', 16_900, 1.1e11, 0.6, 0.8, 'wait', 'Gerak harga terlalu kecil dibanding biaya'),
+      ]
+      return { mode: 'trade', total: coins.length, scanned: coins.length, updated_at: new Date(now()).toISOString(), coins }
+    },
     recommendation: async () => {
       const capital = 2_450_000
       const slot = capital / sims.length
       return {
-        state: 'ok', updated_at: new Date(now()).toISOString(), capital, free: capital, slot, min_capital: 460_000, fits: sims.length,
+        state: 'ok', updated_at: new Date(now()).toISOString(), capital, free: capital, slot, min_capital: 50_000, fits: sims.length,
         items: status().pairs.map((p) => {
           const own = p.pair === 'btc_idr' ? 0.0021 * p.last : p.pair === 'xrp_idr' ? 45 * p.last : 0
           if (own) return { pair: p.pair, action: 'hold' as const, reason: `Jual bila candle tutup di bawah ${rupiah(p.signal.exit_level)}`, amount: 0, qty: 0, stop: p.signal.exit_level, loss: 0, owned: own }

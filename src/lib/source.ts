@@ -16,6 +16,8 @@ export type Account = S['Account']
 export type AccountAsset = S['AccountAsset']
 export type Recommendation = S['Recommendation']
 export type Suggestion = S['Suggestion']
+export type Scan = S['Scan']
+export type Coin = S['Coin']
 
 /** Source adalah asal data dashboard: bot sungguhan atau data contoh. */
 export interface Source {
@@ -31,6 +33,8 @@ export interface Source {
   account(): Promise<Account>
   /** Saran untuk rupiah di akun itu. */
   recommendation(): Promise<Recommendation>
+  /** Penilaian semua koin rupiah. */
+  scan(): Promise<Scan>
   trades(): Promise<TradeList>
   setPaused(paused: boolean): Promise<void>
 }
@@ -97,6 +101,7 @@ export function httpSource(base: string, token: string): Source {
     trace: (after) => call('/trace' + (after > 0 ? `?after=${after}` : '')),
     account: () => call('/account'),
     recommendation: () => call('/recommendation'),
+    scan: () => call('/scan'),
     trades: () => call('/trades?limit=200'),
     setPaused: async (v) => void (await call(`/entries/${v ? 'pause' : 'resume'}`, 'POST')),
   }
