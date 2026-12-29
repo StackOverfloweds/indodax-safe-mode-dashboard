@@ -84,13 +84,14 @@ export function isExposed(url: string): boolean {
   return u.protocol === 'http:' && !/^(localhost|127(\.\d+){3}|\[::1\])$/.test(u.hostname)
 }
 
-export function httpSource(base: string, token: string): Source {
+/** token boleh berupa fungsi bila nilainya bisa berganti selama halaman terbuka. */
+export function httpSource(base: string, token: string | (() => string)): Source {
   async function call<T>(path: string, method = 'GET', body?: object): Promise<T> {
     let res: Response
     try {
       res = await fetch(`${base}/api/v1${path}`, {
         method,
-        headers: { Authorization: `Bearer ${token}`, ...(body && { 'Content-Type': 'application/json' }) },
+        headers: { Authorization: `Bearer ${typeof token === 'function' ? token() : token}`, ...(body && { 'Content-Type': 'application/json' }) },
         body: body && JSON.stringify(body),
         signal: AbortSignal.timeout(8000),
         cache: 'no-store',
@@ -98,7 +99,7 @@ export function httpSource(base: string, token: string): Source {
     } catch {
       throw new SourceError('network', `Bot di ${base} tidak menjawab.`)
     }
-    if (res.status === 401) throw new SourceError('token', 'Token ditolak bot.')
+    if (res.status === 401) throw new SourceError('token', typeof token === 'function' ? 'Sesi login habis. Silakan login lagi.' : 'Token ditolak bot.')
     if (res.status === 404 && !path.includes('?')) throw new SourceError('old', 'Versi bot belum mendukung data ini.')
     const answer: unknown = await res.json().catch(() => null)
     if (!res.ok || answer === null) {

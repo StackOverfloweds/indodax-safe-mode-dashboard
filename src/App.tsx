@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Header } from './components/Header'
 import { demoSource } from './lib/demo'
+import { EMBEDDED, embeddedSource } from './lib/embed'
 import { httpSource } from './lib/source'
 import { type Connection, loadConnection, loadMode, loadTheme, type Mode, saveConnection, saveMode, saveTheme, type Theme } from './lib/storage'
 import { useBot } from './lib/useBot'
@@ -14,7 +15,7 @@ export function App() {
   const [mode, setMode] = useState<Mode>(() => (loadConnection() ? loadMode() : 'setup'))
 
   const source = useMemo(
-    () => (demo ? demoSource() : connection ? httpSource(connection.url, connection.token) : null),
+    () => (EMBEDDED ? embeddedSource() : demo ? demoSource() : connection ? httpSource(connection.url, connection.token) : null),
     [demo, connection],
   )
   const bot = useBot(source)
@@ -25,6 +26,7 @@ export function App() {
   }, [theme])
 
   const go = (m: Mode) => {
+    if (EMBEDDED) return location.reload() // tidak ada setup; memuat ulang mencoba lagi
     setMode(m)
     if (!demo) saveMode(m)
     window.scrollTo(0, 0)
@@ -43,7 +45,7 @@ export function App() {
     go('setup')
   }
 
-  const view = source && mode === 'monitoring' ? 'monitoring' : 'setup'
+  const view = source && (EMBEDDED || mode === 'monitoring') ? 'monitoring' : 'setup'
   return (
     <>
       <Header mode={view} onMode={go} canMonitor={source !== null && bot.status !== null} theme={theme} onTheme={setTheme} bot={bot} source={source} demo={demo} />
