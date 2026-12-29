@@ -24,6 +24,18 @@ npm start      # http://localhost:5173
 Masukkan alamat bot (`http://127.0.0.1:8080`) dan token di halaman Setup. Belum punya bot? Pilih
 **Lihat data contoh**.
 
+## Dipasang di aplikasi lain
+
+Dashboard bisa dibuka dari aplikasi lain di alamat yang sama, tanpa halaman setup:
+
+```bash
+VITE_EMBED_API=/api/trading VITE_EMBED_TOKEN_KEY=token npm run build
+```
+
+`VITE_EMBED_API` adalah gerbang di aplikasi itu yang meneruskan permintaan ke API bot.
+`VITE_EMBED_TOKEN_KEY` adalah nama `localStorage` tempat aplikasi menyimpan token login. Token bot
+tetap berada di server dan tidak pernah sampai ke browser.
+
 ## Dua mode
 
 - **Setup** menghubungkan ke bot, lalu menunjukkan koin mana yang harga dan candle-nya sudah terbaca.
