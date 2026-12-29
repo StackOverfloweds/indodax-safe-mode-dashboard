@@ -234,6 +234,21 @@ export function demoSource(now = () => Date.now()): Source {
         curve: Array.from({ length: 120 }, (_, i) => ({ time: t - (119 - i) * 6 * 86400, agent: 1 + 0.0777 * (i / 119) + 0.05 * Math.sin(i / 9) * Math.sin((i / 119) * Math.PI), trend: 1 + 0.02 * (i / 119) + 0.025 * Math.sin(i / 11) * Math.sin((i / 119) * Math.PI) })),
       }
     },
+    outlook: async () => {
+      const row = (horizon: string, skill: number, direction: number, proven: boolean, said: number, happened: number) => ({ horizon, samples: 45_000, skill, direction, said, happened, proven })
+      const horizons = [row('15 menit', 11.6, 0.521, true, 11, 11.4), row('1 jam', 6, 0.495, true, 21.8, 20.4), row('4 jam', 6.4, 0.533, true, 37.8, 36.5), row('1 hari', 2.6, 0.538, true, 49.2, 43), row('7 hari', -0.7, 0.512, false, 51.8, 34.6), row('30 hari', -5.3, 0.331, false, 57.1, 26.8)]
+      const move = [0.06, 0.2, 0.35, 0.67, 0.88, 0.95]
+      const coins = [...status().pairs.map((p) => p.pair), 'sui_idr', 'hype_idr'].map((pair, i) => {
+        const lean = 0.06 * Math.sin(i * 2.4 + 1)
+        const outlook = horizons.map((h, j) => {
+          const gain = Math.round(move[j]! * (0.47 + lean) * 1000) / 1000
+          const loss = Math.round(move[j]! * (0.53 - lean) * 1000) / 1000
+          return { horizon: h.horizon, gain, loss, flat: 1 - gain - loss, trust: h.proven ? 1 : 0.1 }
+        })
+        return { pair, core: i < 10, score: outlook[3]!.gain - outlook[3]!.loss, outlook }
+      })
+      return { enabled: true, updated_at: new Date(now()).toISOString(), error: '', cost: 0.81, lessons: 845, horizons, coins: coins.sort((a, b) => b.score - a.score) }
+    },
     scan: async () => {
       const mine: Coin[] = status().pairs.map((p) => ({
         pair: p.pair, last: p.last, volume: p.last * 40 + 2e9, spread: 0.1, stop_pct: (500 * p.signal.atr) / p.last, gap: gap(p, buyLevel(p)), action: p.signal.action, eligible: true, reason: '',

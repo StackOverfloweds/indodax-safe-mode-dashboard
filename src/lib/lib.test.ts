@@ -6,6 +6,7 @@ import { filterSteps } from '../components/LiveLog'
 import { headline as advice, sizeWarning, sortSuggestions } from './recommend'
 import { headline as agentHeadline, opinion, verdict, votes } from './agent'
 import { headline as scanHeadline, pick } from './scan'
+import { headline as rankHeadline, rank, reliability } from './outlook'
 import { holding, outside, split, summarize } from './capital'
 import { demoSource } from './demo'
 import { rupiah, rupiahShort, signedPercent } from './format'
@@ -193,4 +194,19 @@ test('agen', async () => {
   expect(agentHeadline(a)).toMatch(/memutuskan sendiri/)
   expect(agentHeadline({ ...a, deciding: false })).toMatch(/belum lulus/)
   expect(agentHeadline({ ...a, deciding: false, lessons: 0, curve: [], error: 'x' })).toMatch(/belum berjalan/)
+})
+
+test('peringkat peluang', async () => {
+  const b = await demoSource().outlook()
+  const c = (pair: string, gain: number, loss: number) => ({ pair, core: true, score: null, outlook: [{ horizon: '1 hari', gain, loss, flat: 1 - gain - loss, trust: 1 }] })
+  const coins = [c('a_idr', 0.5, 0.45), c('b_idr', 0.35, 0.2), c('c_idr', 0.3, 0.4)]
+  expect(rank(coins, '1 hari').map((x) => x.coin.pair)).toEqual(['b_idr', 'a_idr', 'c_idr'])
+  expect(rank(coins, '1 jam')).toEqual([])
+  expect(rankHeadline({ ...b, coins }, '1 hari')).toMatch(/B paling berpeluang: peluang untung 35,0%, peluang rugi 20,0%/)
+  expect(rankHeadline({ ...b, coins: coins.slice(2) }, '1 hari')).toMatch(/semua koin lebih berpeluang rugi/)
+  expect(rankHeadline({ ...b, coins: [], error: 'x' }, '1 hari')).toMatch(/belum tersedia/)
+  expect(b.horizons.map(reliability)).toEqual([
+    'Bisa menebak besar gerakan, arahnya hanya sedikit', 'Bisa menebak besar gerakan, bukan arahnya', 'Bisa menebak besar gerakan, arahnya hanya sedikit',
+    'Bisa menebak besar gerakan, arahnya hanya sedikit', 'Tidak lebih baik dari menebak', 'Tidak lebih baik dari menebak',
+  ])
 })
