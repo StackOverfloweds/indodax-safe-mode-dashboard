@@ -4,6 +4,7 @@ import { sortPairs } from '../components/DecisionMap'
 import { headline } from '../views/Monitoring'
 import { filterSteps } from '../components/LiveLog'
 import { headline as advice, sizeWarning, sortSuggestions } from './recommend'
+import { headline as scanHeadline, pick } from './scan'
 import { holding, outside, split, summarize } from './capital'
 import { demoSource } from './demo'
 import { rupiah, rupiahShort, signedPercent } from './format'
@@ -164,7 +165,19 @@ test('rekomendasi', async () => {
   expect(advice({ ...r, items: [s('trx_idr', 'buy'), s('btc_idr', 'sell')] })).toBe('Beli TRX sekitar Rp86.000. Strategi menyarankan keluar dari BTC.')
   expect(advice({ ...r, items: [s('trx_idr', 'wait')] })).toMatch(/^Jangan membeli dulu/)
   expect(sizeWarning(r)).toBeNull()
-  expect(sizeWarning({ ...r, min_capital: 0, fits: 0 })).toBeNull()
-  expect(sizeWarning({ ...r, fits: 0 })).toMatch(/belum cukup.*Rp460\.000/)
-  expect(sizeWarning({ ...r, fits: 4 })).toMatch(/sekitar 4 koin/)
+  expect(sizeWarning({ ...r, fits: 0 })).toMatch(/mulai bisa membeli dari Rp50\.000/)
+  expect(sizeWarning({ ...r, fits: 1 })).toMatch(/satu koin/)
+  expect(sizeWarning({ ...r, fits: 4 })).toBeNull()
+})
+
+test('pemindai koin', async () => {
+  const s = await demoSource().scan()
+  const c = (pair: string, eligible: boolean, action: 'buy' | 'wait', gap: number) => ({ ...s.coins[0]!, pair, eligible, action, gap, reason: eligible ? '' : 'x' })
+  const list = [c('jauh_idr', true, 'wait', 9), c('pump_idr', false, 'buy', -9), c('dekat_idr', true, 'wait', 2), c('beli_idr', true, 'buy', -1)]
+  expect(pick(list, false, '').map((x) => x.pair)).toEqual(['beli_idr', 'dekat_idr', 'jauh_idr'])
+  expect(pick(list, true, '').map((x) => x.pair)).toEqual(['beli_idr', 'dekat_idr', 'jauh_idr', 'pump_idr'])
+  expect(pick(list, false, ' PUMP').map((x) => x.pair)).toEqual(['pump_idr'])
+  expect(scanHeadline({ ...s, coins: list })).toBe('Sinyal beli di BELI.')
+  expect(scanHeadline({ ...s, coins: list.slice(0, 3) })).toMatch(/DEKAT paling dekat, perlu naik 2,0%/)
+  expect(scanHeadline({ ...s, scanned: 0, coins: [] })).toMatch(/baru dimulai/)
 })

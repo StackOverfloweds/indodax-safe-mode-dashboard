@@ -6,6 +6,7 @@ import { Capital } from '../components/Capital'
 import { DecisionMap, sortPairs } from '../components/DecisionMap'
 import { LineChart } from '../components/LineChart'
 import { LiveLog } from '../components/LiveLog'
+import { Opportunities } from '../components/Opportunities'
 import { Outlook } from '../components/Outlook'
 import { Recommend } from '../components/Recommend'
 import { Trades } from '../components/Trades'
@@ -51,6 +52,7 @@ export function Monitoring({ source, bot, theme, onSetup }: Props) {
       </section>
       <Account source={source} />
       <Recommend source={source} onSelect={select} />
+      <Opportunities source={source} />
       <Capital status={status} demo={source.demo} onSelect={select} />
       <div className="col">
         <DecisionMap pairs={status.pairs} selected={p?.pair ?? ''} onSelect={select} />

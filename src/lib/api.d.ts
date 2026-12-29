@@ -146,6 +146,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Penilaian semua koin rupiah dengan strategi bot. Pemindaian pertama butuh belasan menit. */
+        get: operations["getScan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recommendation": {
         parameters: {
             query?: never;
@@ -238,6 +255,38 @@ export interface components {
             /** @description IDR dulu, lalu menurut nilai */
             assets: components["schemas"]["AccountAsset"][];
         };
+        Scan: {
+            /**
+             * @description trade: bot boleh membeli koin yang lolos; watch: hanya ditampilkan
+             * @enum {string}
+             */
+            mode: "trade" | "watch" | "off";
+            /** @description Jumlah koin rupiah di bursa */
+            total: number;
+            scanned: number;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description Koin yang sudah dinilai, dari yang paling ramai */
+            coins: components["schemas"]["Coin"][];
+        };
+        Coin: {
+            pair: string;
+            last: number;
+            /** @description Median rupiah per hari selama 30 hari */
+            volume: number;
+            /** @description Persen selisih harga jual dan beli */
+            spread: number;
+            /** @description Jarak stop loss dari harga dalam persen */
+            stop_pct: number;
+            /** @description Persen yang masih harus naik ke batas beli; negatif berarti sudah di atasnya */
+            gap: number;
+            /** @enum {string} */
+            action: "buy" | "sell" | "wait";
+            /** @description Boleh dibeli bot bila sinyal beli muncul */
+            eligible: boolean;
+            /** @description Alasan tidak boleh dibeli */
+            reason: string;
+        };
         Recommendation: {
             /**
              * @description Keadaan pembacaan saldo
@@ -251,9 +300,9 @@ export interface components {
             free: number;
             /** @description Jatah terbesar per koin */
             slot: number;
-            /** @description Modal agar semua koin bisa dibeli; 0 bila belum diketahui */
+            /** @description Modal terkecil untuk satu pembelian */
             min_capital: number;
-            /** @description Jumlah koin terbanyak yang cocok untuk modal ini */
+            /** @description Jumlah koin yang bisa dipegang sekaligus dengan modal ini */
             fits: number;
             /** @description Kosong sebelum saldo terbaca */
             items: components["schemas"]["Suggestion"][];
@@ -703,6 +752,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    getScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasil terakhir */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scan"];
                 };
             };
             401: components["responses"]["Error"];
