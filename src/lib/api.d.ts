@@ -1020,7 +1020,10 @@ export interface operations {
     };
     getRecommendation: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Rupiah yang ingin dibagi, menggantikan saldo akun. Koin yang sudah dimiliki tidak dihitung */
+                amount?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1036,6 +1039,7 @@ export interface operations {
                     "application/json": components["schemas"]["Recommendation"];
                 };
             };
+            400: components["responses"]["Error"];
             401: components["responses"]["Error"];
         };
     };

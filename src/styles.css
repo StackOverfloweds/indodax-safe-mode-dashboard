@@ -278,6 +278,15 @@ th:last-child, td:last-child { padding-right: 0; }
 .advice .reason { white-space: normal; }
 .advice tr.wait .num, .advice tr.wait .reason { color: var(--ink-2); }
 
+.plan-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.money { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border: 1px solid var(--ink-3); border-radius: 8px; background: var(--page); font-size: 1.15rem; font-weight: 600; }
+.money:focus-within { outline: 2px solid var(--buy); outline-offset: 1px; }
+.money input { width: 170px; min-width: 0; padding: 0; border: 0; outline: 0; background: none; font-variant-numeric: tabular-nums; }
+.plan-form > .button { min-height: 44px; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.presets .button { padding: 0 12px; font-weight: 500; background: none; }
+.presets [aria-pressed='true'] { border-color: var(--buy); }
+.plan-sum { margin-top: 6px; }
 .scan-tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 14px; }
 .scan-tools input { height: 40px; padding: 0 12px; border: 1px solid var(--ink-3); border-radius: 8px; background: var(--panel); min-width: 0; flex: 0 1 220px; }
 .tabs { display: flex; border: 1px solid var(--ink-3); border-radius: 8px; overflow: hidden; }

@@ -40,6 +40,8 @@ export interface Source {
   account(): Promise<Account>
   /** Saran untuk rupiah di akun itu. */
   recommendation(): Promise<Recommendation>
+  /** Saran untuk sejumlah uang, terlepas dari saldo akun. */
+  plan(amount: number): Promise<Recommendation>
   /** Penilaian semua koin rupiah. */
   scan(): Promise<Scan>
   /** Rapor agen reinforcement learning. */
@@ -116,6 +118,12 @@ export function httpSource(base: string, token: string): Source {
     trace: (after) => call('/trace' + (after > 0 ? `?after=${after}` : '')),
     account: () => call('/account'),
     recommendation: () => call('/recommendation'),
+    plan: async (amount) => {
+      const r = await call<Recommendation>(`/recommendation?amount=${amount}`)
+      // Bot lama mengabaikan amount dan menjawab untuk saldo akun.
+      if (r.capital !== amount) throw new SourceError('old', 'Perbarui bot untuk memakai kalkulator ini: make restart.')
+      return r
+    },
     scan: () => call('/scan'),
     agent: () => call('/agent'),
     outlook: () => call('/outlook'),
