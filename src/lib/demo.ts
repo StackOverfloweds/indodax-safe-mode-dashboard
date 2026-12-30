@@ -197,7 +197,7 @@ export function demoSource(now = () => Date.now()): Source {
     }
   }
   let mode: Status['mode'] = 'paper'
-  const modeInfo = (): ModeInfo => ({ mode, next: '', live_block: 'Data contoh tidak terhubung ke Indodax', phrase: 'UANG SUNGGUHAN', error: '' })
+  const modeInfo = (): ModeInfo => ({ mode, next: '', live_block: 'Data contoh tidak terhubung ke Indodax', phrase: 'SAYA PAHAM RESIKONYA', error: '' })
   const status = (): Status => {
     step()
     const pairs = sims.map((s) => structuredClone(s.status))

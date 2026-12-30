@@ -223,7 +223,7 @@ export interface paths {
         };
         get: operations["getMode"];
         put?: never;
-        /** @description Mengganti mode. Setelah diterima, API berhenti sebentar sampai siklus berjalan selesai dan mode baru mulai. Mode live butuh izin di .env, API key yang bisa trading, dan kalimat konfirmasi. */
+        /** @description Mengganti mode. Setelah diterima, API berhenti sebentar sampai siklus berjalan selesai dan mode baru mulai. Mode live butuh API key yang bisa trading dan kalimat konfirmasi yang diketik pengguna. */
         post: operations["changeMode"];
         delete?: never;
         options?: never;
