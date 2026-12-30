@@ -36,6 +36,9 @@ VITE_EMBED_API=/api/trading VITE_EMBED_TOKEN_KEY=token npm run build
 `VITE_EMBED_TOKEN_KEY` adalah nama `localStorage` tempat aplikasi menyimpan token login. Token bot
 tetap berada di server dan tidak pernah sampai ke browser.
 
+Push ke `main` memasangnya ke server lewat `.github/workflows/deploy.yml`, bila secrets `TAILSCALE_AUTHKEY`,
+`SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY`, dan `SERVER_PORT` sudah diisi.
+
 ## Dua mode
 
 - **Setup** menghubungkan ke bot, lalu menunjukkan koin mana yang harga dan candle-nya sudah terbaca.
