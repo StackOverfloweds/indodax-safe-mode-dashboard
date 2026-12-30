@@ -249,3 +249,17 @@ test('kalkulator nominal', async () => {
   vi.stubGlobal('fetch', async () => new Response('{"capital":7}'))
   await expect(httpSource('http://x', 't').plan(200_000)).rejects.toThrow(/Perbarui bot/)
 })
+
+test('token yang diperbarui langsung dipakai', async () => {
+  const seen: string[] = []
+  vi.stubGlobal('fetch', async (_: string, init: RequestInit) => {
+    seen.push((init.headers as { Authorization: string }).Authorization)
+    return new Response('{}', { status: seen.length > 1 ? 401 : 200 })
+  })
+  let token = 'satu'
+  const src = httpSource('http://x', () => token)
+  await src.mode()
+  token = 'dua'
+  await expect(src.mode()).rejects.toThrow(/Sesi login habis/)
+  expect(seen).toEqual(['Bearer satu', 'Bearer dua'])
+})

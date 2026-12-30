@@ -1,3 +1,4 @@
+import { EMBEDDED } from '../lib/embed'
 import { useState } from 'react'
 import { Account } from '../components/Account'
 import { AgentPanel } from '../components/AgentPanel'
@@ -34,7 +35,7 @@ export function Monitoring({ source, bot, theme, onSetup }: Props) {
     return (
       <main className="waiting">
         <h1>{bot.error ? bot.error.message : 'Menghubungi bot'}</h1>
-        {bot.error && <button className="button primary" onClick={onSetup}>Periksa sambungan</button>}
+        {bot.error && <button className="button primary" onClick={onSetup}>{EMBEDDED ? 'Muat ulang' : 'Periksa sambungan'}</button>}
       </main>
     )
   const p = status.pairs.find((x) => x.pair === picked) ?? sortPairs(status.pairs)[0]
@@ -169,7 +170,7 @@ function Alerts({ bot, status, onSetup }: { bot: BotData; status: Status; onSetu
             <path d="M8 2 15 14H1zM8 6.5v3.5M8 12v.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
           </svg>
           <span>{text}</span>
-          {kind === 'bad' && !blocked && <button className="link" onClick={onSetup}>Periksa sambungan</button>}
+          {kind === 'bad' && !blocked && <button className="link" onClick={onSetup}>{EMBEDDED ? 'Muat ulang' : 'Periksa sambungan'}</button>}
         </p>
       ))}
     </div>
