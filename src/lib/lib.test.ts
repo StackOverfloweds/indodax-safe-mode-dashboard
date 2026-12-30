@@ -215,14 +215,14 @@ test('peringkat peluang', async () => {
 
 test('ganti mode', async () => {
   const src = demoSource()
-  expect(blocked(await src.mode(), 'live', 'UANG SUNGGUHAN')).toMatch(/Data contoh/)
+  expect(blocked(await src.mode(), 'live', 'SAYA PAHAM RESIKONYA')).toMatch(/Data contoh/)
   expect((await src.changeMode('watch', '')).mode).toBe('watch')
   expect((await src.status()).mode).toBe('watch')
   const info = { ...(await src.mode()), live_block: '' }
   expect(blocked(info, 'watch', '')).toMatch(/sedang dipakai/)
   expect(blocked(info, 'paper', '')).toBeNull()
-  expect(blocked(info, 'live', 'uang')).toMatch(/Ketik UANG SUNGGUHAN/)
-  expect(blocked(info, 'live', ' uang sungguhan ')).toBeNull()
+  expect(blocked(info, 'live', 'uang')).toMatch(/Ketik SAYA PAHAM RESIKONYA/)
+  expect(blocked(info, 'live', ' saya paham resikonya ')).toBeNull()
   expect(blocked({ ...info, next: 'paper' }, 'paper', '')).toMatch(/Sedang berganti ke Simulasi/)
   const calls: RequestInit[] = []
   vi.stubGlobal('fetch', async (_: string, init: RequestInit) => (calls.push(init), new Response('{"error":"Ketik dulu"}', { status: 409 })))
