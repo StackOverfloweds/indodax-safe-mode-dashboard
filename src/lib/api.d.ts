@@ -594,6 +594,8 @@ export interface components {
             mode: "decide" | "watch" | "off";
             /** @description Keputusan agen sedang dijalankan bot */
             deciding: boolean;
+            /** @description Setiap pembelian butuh persetujuan agen, juga bila sinyalnya dari strategi tren */
+            consent?: boolean;
             /** @description Lulus syarat untuk memutuskan di mode live */
             approved: boolean;
             lessons: number;
