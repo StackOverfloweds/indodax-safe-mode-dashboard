@@ -194,7 +194,8 @@ test('agen', async () => {
   expect(verdict(a)).toMatch(/agen menghasilkan \+7,7% dan strategi tren \+2,0%\. Tetapi penurunan terdalamnya 14,8%/)
   expect(verdict({ ...a, recent: null })).toBeNull()
   expect(agentHeadline(a)).toMatch(/memutuskan sendiri/)
-  expect(agentHeadline({ ...a, deciding: false })).toMatch(/belum lulus/)
+  expect(agentHeadline({ ...a, deciding: false })).toMatch(/hanya membeli bila agen setuju/)
+  expect(agentHeadline({ ...a, deciding: false, consent: false })).toMatch(/memakai strategi tren/)
   expect(agentHeadline({ ...a, deciding: false, lessons: 0, curve: [], error: 'x' })).toMatch(/belum berjalan/)
 })
 
