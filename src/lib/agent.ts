@@ -23,6 +23,7 @@ export function headline(a: Agent): string {
   if (a.lessons === 0 && a.curve.length === 0) return a.error ? 'Agen belum berjalan.' : 'Agen sedang membaca riwayat.'
   if (a.deciding) return 'Agen memutuskan sendiri kapan membeli dan menjual koin utama.'
   if (a.mode === 'watch') return 'Agen hanya memberi pendapat. Bot memakai strategi tren.'
+  if (a.consent) return 'Agen belum lulus syarat untuk memutuskan sendiri. Sinyal datang dari strategi tren, tetapi bot hanya membeli bila agen setuju.'
   return 'Agen belum lulus syarat, jadi bot memakai strategi tren.'
 }
 

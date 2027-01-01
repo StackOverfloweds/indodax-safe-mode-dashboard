@@ -244,7 +244,7 @@ export function demoSource(now = () => Date.now()): Source {
       const score = (ret: number, drawdown: number, sharpe: number, trades: number) => ({ return: ret, drawdown, sharpe, trades })
       const t = Math.floor(started / 1000)
       return {
-        mode: 'decide', deciding: true, approved: false, lessons: 208, error: '', learned_until: iso(t - 86400), next_lesson: iso(t + 6 * 86400),
+        mode: 'decide', deciding: true, consent: true, approved: false, lessons: 208, error: '', learned_until: iso(t - 86400), next_lesson: iso(t + 6 * 86400),
         years: [
           { year: '2025', agent: score(-1.7, 10.7, -0.1, 65), trend: score(-1.9, 6.4, -0.25, 40) },
           { year: '2026', agent: score(7.8, 10.3, 0.48, 43), trend: score(3.9, 3.5, 0.54, 24) },
